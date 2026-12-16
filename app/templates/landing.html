@@ -1,0 +1,197 @@
+{% extends "base.html" %}
+{% block title %}{{ app_name }} — {{ app_tagline }}{% endblock %}
+{% block content %}
+
+<section class="section hero">
+  <div>
+    <span class="eyebrow"><span class="dot"></span> Free plan for life · no credit card</span>
+    <h1 class="mt-24">Host your Discord bot.<br><span class="grad">Zero hassle.</span></h1>
+    <p class="lead">Deploy your bot in minutes with a clean dashboard, live console, file manager and automatic dependency installs. Node.js and Python, hosted 24/7.</p>
+    <div class="hero-cta">
+      <a class="btn btn-primary" href="{{ '/dashboard' if user else '/register' }}">
+        {{ 'Go to dashboard' if user else 'Start hosting free' }}
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M5 12h14M13 6l6 6-6 6"/></svg>
+      </a>
+      <a class="btn" href="/pricing">View plans</a>
+    </div>
+    <div class="hero-note">
+      <span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><path d="M20 6 9 17l-5-5"/></svg> 308 MB RAM free</span>
+      <span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><path d="M20 6 9 17l-5-5"/></svg> Node.js &amp; Python</span>
+      <span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><path d="M20 6 9 17l-5-5"/></svg> 24/7 uptime</span>
+    </div>
+  </div>
+
+  <div class="hero-visual">
+    <div class="glow-frame"></div>
+    <div class="mock">
+      <div class="mock-top">
+        <div class="mock-dots"><i></i><i></i><i></i></div>
+        <span class="mock-title">bothive · console</span>
+        <span class="pill pill-running"><span class="dot"></span>Online</span>
+      </div>
+      <div class="mock-body">
+        <div class="mock-server">
+          <div>
+            <div class="name">Community Bot</div>
+            <div class="meta">Node.js 22 · Starter plan</div>
+          </div>
+          <div class="pill pill-running"><span class="dot"></span>Running</div>
+        </div>
+        <div class="mock-bars">
+          <div class="mock-bar"><div class="lbl">CPU</div><div class="bar"><span style="width:34%"></span></div></div>
+          <div class="mock-bar"><div class="lbl">RAM</div><div class="bar green"><span style="width:58%"></span></div></div>
+          <div class="mock-bar"><div class="lbl">Disk</div><div class="bar blue"><span style="width:22%"></span></div></div>
+        </div>
+        <div class="mock-terminal">
+          <div class="ln"><span class="tag">[panel]</span> Starting process…</div>
+          <div class="ln"><span class="ok">✔</span> Dependencies installed</div>
+          <div class="ln">Logged in as CommunityBot#2049</div>
+          <div class="ln">Ready in 1.2s <span class="cursor"></span></div>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section class="section section-tight">
+  <div class="stats-strip">
+    <div><div class="num">12,400+</div><div class="cap">Bots hosted</div></div>
+    <div><div class="num">99.9%</div><div class="cap">Network uptime</div></div>
+    <div><div class="num">2 min</div><div class="cap">Average deploy time</div></div>
+    <div><div class="num">0&euro;</div><div class="cap">To get started</div></div>
+  </div>
+</section>
+
+<section class="section" id="features">
+  <div class="section-head">
+    <span class="eyebrow">Everything included</span>
+    <h2>All the tools your bot needs</h2>
+    <p>A full hosting panel built for Discord developers — no SSH required, no hidden fees.</p>
+  </div>
+  <div class="feature-grid">
+    <div class="feature">
+      <div class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M13 2 4 14h7l-1 8 9-12h-7z"/></svg></div>
+      <h3>Deploy in minutes</h3>
+      <p>Create a server, upload your code or start from a template, and press start. The panel handles the rest.</p>
+    </div>
+    <div class="feature">
+      <div class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M8 9l-4 3 4 3M16 9l4 3-4 3M13 5l-2 14"/></svg></div>
+      <h3>Node.js &amp; Python</h3>
+      <p>Native support for the runtimes you already use, with one-click dependency installs for npm and pip.</p>
+    </div>
+    <div class="feature">
+      <div class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M7 9l3 3-3 3M13 15h4"/></svg></div>
+      <h3>Live console &amp; logs</h3>
+      <p>Watch stdout and stderr in real time over a WebSocket, send commands to stdin and download full logs.</p>
+    </div>
+    <div class="feature">
+      <div class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/></svg></div>
+      <h3>Web file manager</h3>
+      <p>Browse, edit, upload and download files from the browser. No external client needed to ship a fix.</p>
+    </div>
+    <div class="feature">
+      <div class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="8" cy="15" r="4"/><path d="M10.8 12.2 20 3M17 6l2 2M14 9l2 2"/></svg></div>
+      <h3>Secrets in .env</h3>
+      <p>Keep tokens out of your code. Edit <span class="mono">.env</span> in the file manager and BotHive injects it at startup.</p>
+    </div>
+    <div class="feature">
+      <div class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><ellipse cx="12" cy="5" rx="8" ry="3"/><path d="M4 5v6c0 1.7 3.6 3 8 3s8-1.3 8-3V5M4 11v6c0 1.7 3.6 3 8 3s8-1.3 8-3v-6"/></svg></div>
+      <h3>Backups &amp; databases</h3>
+      <p>Snapshot your files and attach SQLite databases. Restore a backup in one click when things go wrong.</p>
+    </div>
+    <div class="feature">
+      <div class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3a15 15 0 0 1 0 18 15 15 0 0 1 0-18z"/></svg></div>
+      <h3>Free subdomain</h3>
+      <p>Every server gets a free <span class="mono">{{ free_domain }}</span> address — perfect for dashboards and webhooks.</p>
+    </div>
+    <div class="feature">
+      <div class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M12 3v18M17 6H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6"/></svg></div>
+      <h3>Earn free credits</h3>
+      <p>Invite friends with your referral link and earn credits towards paid plans — no card required.</p>
+    </div>
+    <div class="feature">
+      <div class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M12 3 4 6v6c0 5 3.4 8 8 9 4.6-1 8-4 8-9V6z"/><path d="M9 12l2 2 4-4"/></svg></div>
+      <h3>Secure &amp; isolated</h3>
+      <p>Each bot runs in its own directory and process with resource ceilings and automatic restarts.</p>
+    </div>
+  </div>
+</section>
+
+<section class="section">
+  <div class="section-head">
+    <span class="eyebrow">How it works</span>
+    <h2>From zero to online in three steps</h2>
+  </div>
+  <div class="steps">
+    <div class="step">
+      <h3>Create your account</h3>
+      <p>Sign up with email or Discord. Your free plan is active immediately — no payment details.</p>
+    </div>
+    <div class="step">
+      <h3>Add your bot</h3>
+      <p>Create a server, pick Node.js or Python, then upload files or use the built-in starter template.</p>
+    </div>
+    <div class="step">
+      <h3>Press start</h3>
+      <p>Add your token as an environment variable, install dependencies and watch it come online in the console.</p>
+    </div>
+  </div>
+</section>
+
+<section class="section" id="pricing">
+  <div class="section-head">
+    <span class="eyebrow">Pricing</span>
+    <h2>Start free. Scale when you grow.</h2>
+    <p>Every plan includes the full panel. Upgrade for more RAM, storage and CPU.</p>
+  </div>
+  <div class="plans-grid">
+    {% for plan in plans %}
+    <div class="plan {% if plan.key == 'free' %}featured{% endif %}">
+      {% if plan.key == 'free' %}<span class="tag">FREE FOR LIFE</span>{% endif %}
+      <h3>{{ plan.name }}</h3>
+      <div class="price">{{ plan.price_label }}{% if plan.price_credits > 0 %}<small>/mo</small>{% endif %}</div>
+      <div class="price-sub">{{ 'No credit card required' if plan.price_credits == 0 else plan.price_credits ~ ' credits per month' }}</div>
+      <ul>
+        {% for f in plan.features %}
+        <li><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6"><path d="M20 6 9 17l-5-5"/></svg>{{ f }}</li>
+        {% endfor %}
+      </ul>
+      <a class="btn {% if plan.key == 'free' %}btn-primary{% endif %}" href="{{ '/servers/new' if user else '/register' }}">{{ 'Deploy now' if plan.key == 'free' else 'Choose ' ~ plan.name }}</a>
+    </div>
+    {% endfor %}
+  </div>
+</section>
+
+<section class="section">
+  <div class="section-head">
+    <span class="eyebrow">FAQ</span>
+    <h2>Questions, answered</h2>
+  </div>
+  <div class="faq-list">
+    <details class="faq-item" open>
+      <summary>Is it really free?</summary>
+      <p>Yes. The Free plan gives you 308 MB RAM, 716 MB storage and 25% CPU with no credit card. Paid plans fund the infrastructure and unlock more resources.</p>
+    </details>
+    <details class="faq-item">
+      <summary>Which runtimes are supported?</summary>
+      <p>Node.js and Python. Pick a version when you create the server, then install dependencies with one click from the panel.</p>
+    </details>
+    <details class="faq-item">
+      <summary>Can I use a database?</summary>
+      <p>SQLite is available on every plan. Paid plans add dedicated databases, and you can always connect to an external database such as MongoDB Atlas.</p>
+    </details>
+    <details class="faq-item">
+      <summary>What happens if my bot runs out of memory?</summary>
+      <p>The process is stopped to protect the node and can restart automatically. Reduce memory usage or upgrade your plan for more headroom.</p>
+    </details>
+  </div>
+</section>
+
+<section class="section">
+  <div class="cta-band">
+    <h2>Your bot deserves a proper home</h2>
+    <p>Join thousands of developers hosting on {{ app_name }}. Free to start, no credit card, cancel anytime.</p>
+    <a class="btn btn-primary" href="{{ '/dashboard' if user else '/register' }}">Get started free</a>
+  </div>
+</section>
+{% endblock %}

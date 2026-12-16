@@ -1,0 +1,64 @@
+{% extends "server_base.html" %}
+{% block server_content %}
+{% if ok %}<div class="alert alert-ok"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M20 6 9 17l-5-5"/></svg><span>{{ ok }}</span></div>{% endif %}
+{% if error %}<div class="alert alert-err"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="9"/><path d="M12 8v5M12 16h.01"/></svg><span>{{ error }}</span></div>{% endif %}
+
+{% if plan.databases == 0 %}
+<div class="alert alert-info">
+  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="9"/><path d="M12 11v5M12 8h.01"/></svg>
+  <span>Databases are not included on the Free plan. <a href="/servers/{{ server.id }}/settings" class="honey">Upgrade</a> to create SQLite databases. You can still use an external database.</span>
+</div>
+{% endif %}
+
+<div class="grid grid-2">
+  <div class="card">
+    <div class="card-head"><h3>Create a database</h3><span class="sub">{{ databases|length }} / {{ plan.databases }} used</span></div>
+    {% if plan.databases > 0 %}
+    <form method="post" action="/servers/{{ server.id }}/databases/create">
+      <div class="field">
+        <label for="name">Database name</label>
+        <input class="input mono" id="name" name="name" placeholder="main" required pattern="[A-Za-z0-9_]+" maxlength="32">
+        <span class="hint">Creates a SQLite file at <span class="mono">data/&lt;name&gt;.db</span> inside your server.</span>
+      </div>
+      <button class="btn btn-primary" type="submit" {% if databases|length >= plan.databases %}disabled{% endif %}>Create database</button>
+    </form>
+    {% else %}
+    <p class="muted small">Upgrade to a paid plan to create databases.</p>
+    {% endif %}
+  </div>
+  <div class="card">
+    <div class="card-head"><h3>Connecting</h3></div>
+    <p class="muted small" style="line-height:1.8">Use the connection string below in your bot. The file lives inside your server directory, so relative paths work.</p>
+    <div class="copy-chip mt-8" data-copy="sqlite:///data/&lt;name&gt;.db">sqlite:///data/&lt;name&gt;.db</div>
+    <p class="muted small mt-16">Python: <span class="mono">sqlite3.connect("data/&lt;name&gt;.db")</span><br>Node: <span class="mono">new Database("data/&lt;name&gt;.db")</span></p>
+  </div>
+</div>
+
+<div class="card mt-16">
+  <div class="card-head"><h3>Databases</h3></div>
+  {% if databases %}
+  <div class="table-wrap">
+    <table class="table">
+      <thead><tr><th>Name</th><th>Engine</th><th>Connection</th><th>Created</th><th></th></tr></thead>
+      <tbody>
+        {% for d in databases %}
+        <tr>
+          <td class="row-strong mono">{{ d.name }}</td>
+          <td><span class="pill pill-soft">{{ d.engine }}</span></td>
+          <td><span class="copy-chip" data-copy="sqlite:///data/{{ d.name }}.db">sqlite:///data/{{ d.name }}.db</span></td>
+          <td class="muted small">{{ d.created_at|timeago }}</td>
+          <td>
+            <form method="post" action="/servers/{{ server.id }}/databases/{{ d.id }}/delete" data-confirm="Delete database {{ d.name }}? This removes the file." style="margin:0">
+              <button class="btn btn-xs btn-danger">Delete</button>
+            </form>
+          </td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  {% else %}
+  <div class="empty" style="padding:34px 16px"><p class="muted small">No databases yet.</p></div>
+  {% endif %}
+</div>
+{% endblock %}

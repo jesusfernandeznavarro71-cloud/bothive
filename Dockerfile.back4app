@@ -1,0 +1,18 @@
+FROM python:3.13-slim
+
+ENV PYTHONUNBUFFERED=1 \
+    PIP_NO_CACHE_DIR=1 \
+    PORT=12000 \
+    BOTHIVE_DATA_DIR=/app/data \
+    BOTHIVE_RELOAD=0
+
+WORKDIR /app
+
+COPY requirements.txt .
+RUN python -m pip install --no-cache-dir -r requirements.txt
+
+COPY . .
+
+EXPOSE 12000
+
+CMD ["python", "run.py"]

@@ -1,0 +1,26 @@
+{% extends "server_base.html" %}
+{% block server_content %}
+<div id="consoleApp" data-server="{{ server.id }}">
+  <div class="console-wrap">
+    <div class="console-bar">
+      <span class="title">
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 17l6-5-6-5M12 19h8"/></svg>
+        live output · {{ server.identifier }}
+      </span>
+      <div class="tools">
+        <span class="pill pill-soft small" id="connState"><span class="dot" style="background:#ffc247"></span> Connecting…</span>
+        <label class="checkbox small" style="gap:6px"><input type="checkbox" id="autoscroll" checked> Auto-scroll</label>
+        <button class="btn btn-xs" id="downloadLogs">Download</button>
+        <button class="btn btn-xs" id="clearConsole">Clear</button>
+      </div>
+    </div>
+    <div class="console-output" id="consoleOutput"></div>
+    <form class="console-input" id="consoleForm">
+      <span class="prompt">&gt;</span>
+      <input id="consoleInput" placeholder="Type a command and press Enter (sent to the process stdin)" autocomplete="off">
+      <button class="btn btn-sm btn-primary" type="submit">Send</button>
+    </form>
+  </div>
+  <p class="muted small mt-16">Commands are written to the process stdin. Start the server to see output here. Logs are kept per server.</p>
+</div>
+{% endblock %}

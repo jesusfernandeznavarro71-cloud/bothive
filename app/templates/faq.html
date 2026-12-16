@@ -1,0 +1,53 @@
+{% extends "base.html" %}
+{% block title %}FAQ — {{ app_name }}{% endblock %}
+{% block content %}
+<section class="section">
+  <div class="section-head">
+    <span class="eyebrow">FAQ</span>
+    <h2>Frequently asked questions</h2>
+    <p>Everything about hosting, plans and limits.</p>
+  </div>
+  <div class="faq-list">
+    <details class="faq-item" open>
+      <summary>What is {{ app_name }}?</summary>
+      <p>A hosting platform for Discord bots written in Node.js or Python. We provide the infrastructure and a panel so your bot stays online 24/7.</p>
+    </details>
+    <details class="faq-item">
+      <summary>Is it really free?</summary>
+      <p>Yes. The Free plan includes 308 MB RAM, 716 MB storage and 25% CPU with no credit card. Paid plans fund the infrastructure and add more resources.</p>
+    </details>
+    <details class="faq-item">
+      <summary>How many servers can I create?</summary>
+      <p>It depends on your plan: 1 on Free, up to 10 on Expert. Upgrading a server raises the number you can host.</p>
+    </details>
+    <details class="faq-item">
+      <summary>What happens if I exceed my RAM?</summary>
+      <p>The process is stopped to protect the node, and it can restart automatically. Reduce memory usage or upgrade for more headroom.</p>
+    </details>
+    <details class="faq-item">
+      <summary>Do I need to renew my server?</summary>
+      <p>Free-plan servers renew every 4 days. Use the Renew button on the server page. Paid plans renew monthly.</p>
+    </details>
+    <details class="faq-item">
+      <summary>Can I use a database?</summary>
+      <p>SQLite is available on every plan. Paid plans include dedicated database slots. You can also connect to an external database such as MongoDB Atlas.</p>
+    </details>
+    <details class="faq-item">
+      <summary>How do I add my bot token?</summary>
+      <p>Open your server's Files tab and edit <span class="mono">.env</span>. Add a line such as <span class="mono">DISCORD_TOKEN=your-token</span>, then restart the server.</p>
+    </details>
+    <details class="faq-item">
+      <summary>How do I earn credits?</summary>
+      <p>Share your referral link. You earn 5 credits for every person who creates an account with it. Credits apply to paid plans.</p>
+    </details>
+    <details class="faq-item">
+      <summary>Can I download my files?</summary>
+      <p>Yes. Use the Files tab to download individual files, or create a backup on a paid plan and download the ZIP archive.</p>
+    </details>
+    <details class="faq-item">
+      <summary>What if my bot crashes?</summary>
+      <p>If auto-restart is enabled, the panel restarts the process automatically and logs the exit code in the console.</p>
+    </details>
+  </div>
+</section>
+{% endblock %}

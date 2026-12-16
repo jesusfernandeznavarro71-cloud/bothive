@@ -1,0 +1,105 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>{% block title %}{{ app_name }} — {{ app_tagline }}{% endblock %}</title>
+  <meta name="description" content="{% block description %}Deploy your Discord bot in minutes with a clean dashboard, live console, file manager and a free plan for life.{% endblock %}">
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Cpath d='M16 2.5 28.5 9.7v12.6L16 29.5 3.5 22.3V9.7z' fill='%23ffc247'/%3E%3Ccircle cx='16' cy='16' r='4' fill='%23090b11'/%3E%3C/svg%3E">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Sora:wght@500;600;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="/static/css/style.css">
+  {% block extra_head %}{% endblock %}
+</head>
+<body class="{% block body_class %}{% endblock %}">
+<div class="bg-orbs"></div>
+<div class="site-wrap">
+  <header class="site-nav">
+    <a class="brand" href="/">
+      <span class="brand-mark">
+        <svg viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linejoin="round">
+          <path d="M16 2.5 28.5 9.7v12.6L16 29.5 3.5 22.3V9.7z"/>
+          <path d="M16 10.4 22 13.9v6.9L16 24.2l-6-3.4v-6.9z" stroke-width="1.5" opacity=".5"/>
+          <circle cx="16" cy="17.3" r="2.1" fill="currentColor" stroke="none"/>
+        </svg>
+      </span>
+      <span>{{ app_name }}</span>
+    </a>
+    <nav class="site-links" id="siteLinks">
+      <a href="/#features">Features</a>
+      <a href="/pricing">Pricing</a>
+      <a href="/docs">Docs</a>
+      <a href="/faq">FAQ</a>
+      <a href="https://jesusfernandeznavarro71-cloud.github.io/web-auto-1/" target="_blank" rel="noopener">Support</a>
+    </nav>
+    <div class="nav-actions">
+      {% if user %}
+        <a class="btn btn-ghost btn-sm" href="/dashboard">Dashboard</a>
+        <a class="btn btn-primary btn-sm" href="/servers/new">New server</a>
+      {% else %}
+        <a class="btn btn-ghost btn-sm" href="/login">Log in</a>
+        <a class="btn btn-primary btn-sm" href="/register">Get started</a>
+      {% endif %}
+      <button class="menu-toggle" id="menuToggle" aria-label="Menu">
+        <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 7h16M4 12h16M4 17h16"/></svg>
+      </button>
+    </div>
+  </header>
+
+  <main class="site-main">
+    {% block content %}{% endblock %}
+  </main>
+
+  <footer class="site-footer">
+    <div class="footer-grid">
+      <div class="footer-brand">
+        <a class="brand" href="/">
+          <span class="brand-mark">
+            <svg viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linejoin="round">
+              <path d="M16 2.5 28.5 9.7v12.6L16 29.5 3.5 22.3V9.7z"/>
+              <circle cx="16" cy="17.3" r="2.1" fill="currentColor" stroke="none"/>
+            </svg>
+          </span>
+          <span>{{ app_name }}</span>
+        </a>
+        <p>Professional Discord bot hosting made simple. Deploy Node.js and Python bots in minutes, free for life.</p>
+      </div>
+      <div class="footer-col">
+        <h4>Product</h4>
+        <a href="/#features">Features</a>
+        <a href="/pricing">Pricing</a>
+        <a href="/docs">Documentation</a>
+        <a href="/faq">FAQ</a>
+      </div>
+      <div class="footer-col">
+        <h4>Resources</h4>
+        <a href="/docs#quickstart">Quick start</a>
+        <a href="/docs#secrets">Secrets and .env</a>
+        <a href="https://jesusfernandeznavarro71-cloud.github.io/web-auto-1/" target="_blank" rel="noopener">Support desk</a>
+        <a href="/docs#limits">Limits</a>
+        <a href="/register">Create account</a>
+      </div>
+      <div class="footer-col">
+        <h4>Account</h4>
+        {% if user %}
+          <a href="/dashboard">Dashboard</a>
+          <a href="/account">Profile</a>
+          <a href="/servers/new">New server</a>
+        {% else %}
+          <a href="/login">Log in</a>
+          <a href="/register">Sign up</a>
+        {% endif %}
+      </div>
+    </div>
+    <div class="footer-bottom">
+      <span>&copy; {{ current_year }} {{ app_name }}. All rights reserved.</span>
+      <span>Built for the Discord developer community.</span>
+    </div>
+  </footer>
+</div>
+<div id="toasts"></div>
+<script src="/static/js/app.js"></script>
+{% block extra_scripts %}{% endblock %}
+</body>
+</html>

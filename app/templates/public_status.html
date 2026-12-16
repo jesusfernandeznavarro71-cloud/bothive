@@ -1,0 +1,80 @@
+{% extends "base.html" %}
+{% block title %}{{ server.name }} status — {{ app_name }}{% endblock %}
+{% block description %}Live public status for {{ server.name }}, hosted on {{ app_name }}.{% endblock %}
+{% block content %}
+<section class="section" style="padding-top:64px">
+  <div class="wrap" style="max-width:780px">
+    <div class="card">
+      <div class="flex between wrap gap-12">
+        <div>
+          <div class="muted small">Public status page</div>
+          <h1 style="margin:6px 0 4px">{{ server.name }}</h1>
+          <div class="mono muted small">{{ server.identifier }}.{{ free_domain }}</div>
+        </div>
+        <span class="pill pill-{{ status }}"><span class="dot"></span>{{ status|capitalize }}</span>
+      </div>
+      <div class="grid grid-3 mt-24">
+        <div class="stat"><span class="label">Runtime</span><span class="value" style="font-size:18px">{{ runtimes[server.runtime].label }} {{ server.runtime_version }}</span></div>
+        <div class="stat"><span class="label">Plan</span><span class="value" style="font-size:18px">{{ plan.name }}</span></div>
+        <div class="stat"><span class="label">Uptime</span><span class="value" style="font-size:18px">{{ uptime|duration }}</span></div>
+      </div>
+      <div class="mt-24">
+        <div class="flex between mb-8"><span class="muted small">CPU</span><span class="mono small" id="publicCpu">—</span></div>
+        <canvas class="spark" id="publicChart" height="110"></canvas>
+      </div>
+      <p class="muted small mt-16">This page refreshes automatically and only exposes public status information.</p>
+    </div>
+    <div class="center mt-24">
+      <a class="btn btn-primary" href="/register">Host your bot on {{ app_name }}</a>
+      <a class="btn" href="/">Back to home</a>
+    </div>
+  </div>
+</section>
+{% endblock %}
+{% block extra_scripts %}
+<script>
+  const points = {{ history|tojson }};
+  const canvas = document.getElementById('publicChart');
+  const label = document.getElementById('publicCpu');
+
+  function draw(values) {
+    const dpr = window.devicePixelRatio || 1;
+    const w = canvas.clientWidth || 700;
+    const h = canvas.clientHeight || 110;
+    canvas.width = w * dpr;
+    canvas.height = h * dpr;
+    const ctx = canvas.getContext('2d');
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    ctx.clearRect(0, 0, w, h);
+    ctx.strokeStyle = 'rgba(255,255,255,.06)';
+    for (let i = 1; i < 4; i++) {
+      const y = (h * i) / 4;
+      ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(w, y); ctx.stroke();
+    }
+    if (!values.length) return;
+    const top = Math.max(1, ...values) * 1.1;
+    const step = w / Math.max(values.length - 1, 1);
+    ctx.beginPath();
+    values.forEach((v, i) => {
+      const x = i * step;
+      const y = h - (v / top) * h;
+      i ? ctx.lineTo(x, y) : ctx.moveTo(x, y);
+    });
+    ctx.strokeStyle = '#ffc247';
+    ctx.lineWidth = 2;
+    ctx.stroke();
+    ctx.lineTo(w, h); ctx.lineTo(0, h); ctx.closePath();
+    const grad = ctx.createLinearGradient(0, 0, 0, h);
+    grad.addColorStop(0, '#ffc24755');
+    grad.addColorStop(1, '#ffc24700');
+    ctx.fillStyle = grad;
+    ctx.fill();
+  }
+
+  const values = points.map(p => p.cpu);
+  draw(values);
+  if (values.length) label.textContent = values[values.length - 1].toFixed(1) + '%';
+  window.addEventListener('resize', () => draw(values));
+  setTimeout(() => window.location.reload(), 15000);
+</script>
+{% endblock %}

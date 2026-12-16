@@ -1,0 +1,724 @@
+{% extends "server_base.html" %}
+{% block tabs %}
+<nav class="tabs" id="appTabs">
+  <button class="tab active" type="button" data-pane="overview">Overview</button>
+  <button class="tab" type="button" data-pane="console">Console</button>
+  <button class="tab" type="button" data-pane="files">Files</button>
+  <button class="tab" type="button" data-pane="backups">Backups</button>
+  <button class="tab" type="button" data-pane="databases">Databases</button>
+  <button class="tab" type="button" data-pane="startup">Startup</button>
+  <button class="tab" type="button" data-pane="settings">Settings</button>
+  <button class="tab" type="button" data-pane="support">Support</button>
+</nav>
+{% endblock %}
+{% block console_dock %}
+<div class="console-dock" id="consoleDock">
+  <div class="dock-head">
+    <span class="dock-dot"></span>
+    <span class="dock-title">Live console</span>
+    <span class="dock-last" id="dockLast">waiting for output…</span>
+    <button class="btn btn-xs" type="button" id="dockOpen">Open</button>
+  </div>
+  <div class="dock-body" id="dockOutput"></div>
+</div>
+{% endblock %}
+{% block server_content %}
+<section class="tab-pane active" data-pane="overview">
+<div class="grid grid-2">
+  <div class="card">
+    <div class="card-head"><h3>Server information</h3><span class="pill pill-{{ live_status }}" data-status-pill><span class="dot"></span>{{ live_status|capitalize }}</span></div>
+    <div class="kv">
+      <div class="kv-row"><span class="k">Subdomain</span><span class="v"><span class="copy-chip" data-copy="{{ server.identifier }}.{{ free_domain }}">{{ server.identifier }}.{{ free_domain }}</span></span></div>
+      <div class="kv-row"><span class="k">Runtime</span><span class="v">{{ runtimes[server.runtime].label }} {{ server.runtime_version }}</span></div>
+      <div class="kv-row"><span class="k">Plan</span><span class="v">{{ plan.name }} · {{ plan.ram_mb }} MB RAM</span></div>
+      <div class="kv-row"><span class="k">Startup command</span><span class="v"><span class="copy-chip" data-copy="{{ server.startup_command }}">{{ server.startup_command }}</span></span></div>
+      <div class="kv-row"><span class="k">Auto restart</span><span class="v">{{ 'Enabled' if server.auto_restart else 'Disabled' }}</span></div>
+      <div class="kv-row"><span class="k">Created</span><span class="v">{{ server.created_at|dt }}</span></div>
+      <div class="kv-row"><span class="k">Renewal</span><span class="v">{{ server.expires_at|dt }} <span class="muted">({{ server.expires_at|timeago }})</span></span></div>
+    </div>
+  </div>
+
+  <div>
+    <div class="card mb-16">
+      <div class="card-head"><h3>Quick actions</h3></div>
+      <div class="flex gap-8 wrap mb-16">
+        <button class="btn btn-sm" id="installBtn">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 3v12M7 10l5 5 5-5M5 21h14"/></svg>
+          Install dependencies
+        </button>
+        <a class="btn btn-sm" href="/servers/{{ server.id }}/console">Open console</a>
+        <a class="btn btn-sm" href="/servers/{{ server.id }}/files">Open files</a>
+        <a class="btn btn-sm" href="/s/{{ server.identifier }}" target="_blank" rel="noopener">Public status</a>
+      </div>
+      <form method="post" action="/servers/{{ server.id }}/renew">
+        <button class="btn btn-sm btn-block" type="submit">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 12a9 9 0 1 1-3-6.7L21 8"/><path d="M21 3v5h-5"/></svg>
+          Renew (+{{ plan.renewal_days }} days)
+        </button>
+      </form>
+    </div>
+    <div class="card">
+      <div class="card-head"><h3>Resources</h3></div>
+      <div class="grid grid-3">
+        <div class="stat"><span class="label">Env vars</span><span class="value" style="font-size:20px">{{ env_count }}</span></div>
+        <div class="stat"><span class="label">Backups</span><span class="value" style="font-size:20px">{{ backup_count }}<small>/{{ plan.backups }}</small></span></div>
+        <div class="stat"><span class="label">Databases</span><span class="value" style="font-size:20px">{{ db_count }}<small>/{{ plan.databases }}</small></span></div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div class="card mt-16">
+  <div class="card-head"><h3>Live metrics</h3><span class="sub">last 3 minutes · refreshes every 3s</span></div>
+  <div class="metrics-grid">
+    <div>
+      <div class="flex between mb-8"><span class="muted small">CPU</span><span class="mono small" id="cpuNow">—</span></div>
+      <canvas class="spark" id="cpuChart" height="96"></canvas>
+    </div>
+    <div>
+      <div class="flex between mb-8"><span class="muted small">Memory</span><span class="mono small" id="memNow">—</span></div>
+      <canvas class="spark" id="memChart" height="96"></canvas>
+    </div>
+  </div>
+</div>
+
+<div class="card mt-16">
+  <div class="card-head"><h3>Activity</h3></div>
+  {% if activity %}
+  <div class="timeline">
+    {% for a in activity %}
+    <div class="tl-item">
+      <span class="tl-dot"></span>
+      <div class="tl-body"><div>{{ a.detail }}</div><div class="t">{{ a.created_at|timeago }} · {{ a.action }}</div></div>
+    </div>
+    {% endfor %}
+  </div>
+  {% else %}
+  <p class="muted small">No activity recorded yet.</p>
+  {% endif %}
+</div>
+</section>
+<section class="tab-pane" data-pane="console">
+<div id="consoleApp" data-server="{{ server.id }}">
+  <div class="console-wrap">
+    <div class="console-bar">
+      <span class="title">
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 17l6-5-6-5M12 19h8"/></svg>
+        live output · {{ server.identifier }}
+      </span>
+      <div class="tools">
+        <span class="pill pill-soft small" id="connState"><span class="dot" style="background:#ffc247"></span> Connecting…</span>
+        <label class="checkbox small" style="gap:6px"><input type="checkbox" id="autoscroll" checked> Auto-scroll</label>
+        <button class="btn btn-xs" id="downloadLogs">Download</button>
+        <button class="btn btn-xs" id="clearConsole">Clear</button>
+      </div>
+    </div>
+    <div class="console-output" id="consoleOutput"></div>
+    <form class="console-input" id="consoleForm">
+      <span class="prompt">&gt;</span>
+      <input id="consoleInput" placeholder="Type a command and press Enter (sent to the process stdin)" autocomplete="off">
+      <button class="btn btn-sm btn-primary" type="submit">Send</button>
+    </form>
+  </div>
+  <p class="muted small mt-16">Commands are written to the process stdin. Start the server to see output here. Logs are kept per server.</p>
+</div>
+</section>
+<section class="tab-pane" data-pane="files">
+<div id="fileManager" data-server="{{ server.id }}" data-path="{{ initial_path }}">
+  <div class="fm">
+    <div class="fm-toolbar">
+      <div class="breadcrumb" id="fmCrumb"></div>
+      <div class="fm-tools">
+        <button class="btn btn-sm" id="fmNewFile">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z"/><path d="M14 3v5h5M12 11v6M9 14h6"/></svg>
+          New file
+        </button>
+        <button class="btn btn-sm" id="fmNewFolder">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><path d="M12 11v6M9 14h6"/></svg>
+          New folder
+        </button>
+        <button class="btn btn-sm" id="fmUploadBtn">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 21V9M7 14l5-5 5 5M5 3h14"/></svg>
+          Upload
+        </button>
+        <button class="btn btn-sm" id="fmCompress" title="Compress the current folder into a ZIP">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 7a2 2 0 0 1 2-2h12a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2z"/><path d="M10 5v14M14 8h.01M14 12h.01M14 16h.01"/></svg>
+          Compress
+        </button>
+        <button class="btn btn-sm btn-ghost" id="fmRefresh" title="Refresh">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 12a9 9 0 1 1-3-6.7L21 8"/><path d="M21 3v5h-5"/></svg>
+        </button>
+      </div>
+    </div>
+
+    <div class="card card-tight" style="padding:0">
+      <div id="fmList"></div>
+    </div>
+
+    <div class="dropzone" id="fmDrop">Drag &amp; drop files here to upload to the current folder.</div>
+    <input type="file" id="fmUpload" multiple class="hidden">
+
+    <p class="muted small">Tip: click a file to edit it in the browser. Upload a ZIP and use Extract to unpack it, or Compress a folder to download it as a ZIP. Put secrets in a <span class="mono">.env</span> file in the server root.</p>
+  </div>
+
+  <div class="modal-backdrop" id="editorModal">
+    <div class="modal">
+      <div class="modal-head">
+        <h3 id="editorTitle">File</h3>
+        <button class="btn btn-icon btn-sm btn-ghost" id="editorClose" aria-label="Close">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M18 6 6 18M6 6l12 12"/></svg>
+        </button>
+      </div>
+      <div class="modal-body">
+        <textarea class="textarea" id="editorContent" spellcheck="false"></textarea>
+      </div>
+      <div class="modal-foot">
+        <button class="btn" id="editorCancel">Cancel</button>
+        <button class="btn btn-primary" id="editorSave">Save file</button>
+      </div>
+    </div>
+  </div>
+</div>
+</section>
+<section class="tab-pane" data-pane="backups">
+{% if ok %}<div class="alert alert-ok"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M20 6 9 17l-5-5"/></svg><span>{{ ok }}</span></div>{% endif %}
+{% if error %}<div class="alert alert-err"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="9"/><path d="M12 8v5M12 16h.01"/></svg><span>{{ error }}</span></div>{% endif %}
+
+{% if plan.backups == 0 %}
+<div class="alert alert-info">
+  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="9"/><path d="M12 11v5M12 8h.01"/></svg>
+  <span>Backups are not included on the Free plan. <a href="/servers/{{ server.id }}/settings" class="honey">Upgrade your plan</a> to create snapshots of your files.</span>
+</div>
+{% endif %}
+
+<div class="grid grid-2">
+  <div class="card">
+    <div class="card-head"><h3>Create a backup</h3><span class="sub">{{ backups|length }} / {{ plan.backups }} used</span></div>
+    {% if plan.backups > 0 %}
+    <form method="post" action="/servers/{{ server.id }}/backups/create">
+      <div class="field">
+        <label for="backup_name">Backup name <span class="muted" style="font-weight:400">(optional)</span></label>
+        <input class="input" id="backup_name" name="name" placeholder="Before update">
+      </div>
+      <button class="btn btn-primary" type="submit" {% if backups|length >= plan.backups %}disabled{% endif %}>
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><path d="M7 10l5 5 5-5M12 15V3"/></svg>
+        Create backup
+      </button>
+      {% if backups|length >= plan.backups %}<p class="hint mt-8">Backup limit reached. Delete one or upgrade your plan.</p>{% endif %}
+    </form>
+    {% else %}
+    <p class="muted small">Upgrade to a paid plan to unlock backups.</p>
+    {% endif %}
+  </div>
+  <div class="card">
+    <div class="card-head"><h3>How backups work</h3></div>
+    <p class="muted small" style="line-height:1.8">
+      A backup is a ZIP archive of your server's files. Restoring replaces the current files with the snapshot, so the server is stopped first.
+      Download archives any time for an off-site copy.
+    </p>
+  </div>
+</div>
+
+<div class="card mt-16">
+  <div class="card-head"><h3>Backups</h3></div>
+  {% if backups %}
+  <div class="table-wrap">
+    <table class="table">
+      <thead><tr><th>Name</th><th>Size</th><th>Created</th><th></th></tr></thead>
+      <tbody>
+        {% for b in backups %}
+        <tr>
+          <td class="row-strong">{{ b.name }}</td>
+          <td class="mono small">{{ b.size_bytes|filesize }}</td>
+          <td class="muted small">{{ b.created_at|timeago }}</td>
+          <td>
+            <div class="actions">
+              <a class="btn btn-xs" href="/servers/{{ server.id }}/backups/{{ b.id }}/download">Download</a>
+              <form method="post" action="/servers/{{ server.id }}/backups/{{ b.id }}/restore" data-confirm="Restore this backup? Current files will be replaced." style="margin:0">
+                <button class="btn btn-xs">Restore</button>
+              </form>
+              <form method="post" action="/servers/{{ server.id }}/backups/{{ b.id }}/delete" data-confirm="Delete this backup?" style="margin:0">
+                <button class="btn btn-xs btn-danger">Delete</button>
+              </form>
+            </div>
+          </td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  {% else %}
+  <div class="empty" style="padding:34px 16px"><p class="muted small">No backups yet.</p></div>
+  {% endif %}
+</div>
+</section>
+<section class="tab-pane" data-pane="databases">
+{% if ok %}<div class="alert alert-ok"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M20 6 9 17l-5-5"/></svg><span>{{ ok }}</span></div>{% endif %}
+{% if error %}<div class="alert alert-err"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="9"/><path d="M12 8v5M12 16h.01"/></svg><span>{{ error }}</span></div>{% endif %}
+
+{% if plan.databases == 0 %}
+<div class="alert alert-info">
+  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="9"/><path d="M12 11v5M12 8h.01"/></svg>
+  <span>Databases are not included on the Free plan. <a href="/servers/{{ server.id }}/settings" class="honey">Upgrade</a> to create SQLite databases. You can still use an external database.</span>
+</div>
+{% endif %}
+
+<div class="grid grid-2">
+  <div class="card">
+    <div class="card-head"><h3>Create a database</h3><span class="sub">{{ databases|length }} / {{ plan.databases }} used</span></div>
+    {% if plan.databases > 0 %}
+    <form method="post" action="/servers/{{ server.id }}/databases/create">
+      <div class="field">
+        <label for="db_name">Database name</label>
+        <input class="input mono" id="db_name" name="name" placeholder="main" required pattern="[A-Za-z0-9_]+" maxlength="32">
+        <span class="hint">Creates a SQLite file at <span class="mono">data/&lt;name&gt;.db</span> inside your server.</span>
+      </div>
+      <button class="btn btn-primary" type="submit" {% if databases|length >= plan.databases %}disabled{% endif %}>Create database</button>
+    </form>
+    {% else %}
+    <p class="muted small">Upgrade to a paid plan to create databases.</p>
+    {% endif %}
+  </div>
+  <div class="card">
+    <div class="card-head"><h3>Connecting</h3></div>
+    <p class="muted small" style="line-height:1.8">Use the connection string below in your bot. The file lives inside your server directory, so relative paths work.</p>
+    <div class="copy-chip mt-8" data-copy="sqlite:///data/&lt;name&gt;.db">sqlite:///data/&lt;name&gt;.db</div>
+    <p class="muted small mt-16">Python: <span class="mono">sqlite3.connect("data/&lt;name&gt;.db")</span><br>Node: <span class="mono">new Database("data/&lt;name&gt;.db")</span></p>
+  </div>
+</div>
+
+<div class="card mt-16">
+  <div class="card-head"><h3>Databases</h3></div>
+  {% if databases %}
+  <div class="table-wrap">
+    <table class="table">
+      <thead><tr><th>Name</th><th>Engine</th><th>Connection</th><th>Created</th><th></th></tr></thead>
+      <tbody>
+        {% for d in databases %}
+        <tr>
+          <td class="row-strong mono">{{ d.name }}</td>
+          <td><span class="pill pill-soft">{{ d.engine }}</span></td>
+          <td><span class="copy-chip" data-copy="sqlite:///data/{{ d.name }}.db">sqlite:///data/{{ d.name }}.db</span></td>
+          <td class="muted small">{{ d.created_at|timeago }}</td>
+          <td>
+            <form method="post" action="/servers/{{ server.id }}/databases/{{ d.id }}/delete" data-confirm="Delete database {{ d.name }}? This removes the file." style="margin:0">
+              <button class="btn btn-xs btn-danger">Delete</button>
+            </form>
+          </td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  {% else %}
+  <div class="empty" style="padding:34px 16px"><p class="muted small">No databases yet.</p></div>
+  {% endif %}
+</div>
+</section>
+<section class="tab-pane" data-pane="startup">
+{% if ok %}<div class="alert alert-ok"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M20 6 9 17l-5-5"/></svg><span>{{ ok }}</span></div>{% endif %}
+{% if error %}<div class="alert alert-err"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="9"/><path d="M12 8v5M12 16h.01"/></svg><span>{{ error }}</span></div>{% endif %}
+
+<div class="grid grid-2">
+  <div class="card">
+    <div class="card-head"><h3>Startup configuration</h3><span class="sub">Runtime, entry file and command</span></div>
+    <form method="post" action="/servers/{{ server.id }}/startup">
+      <div class="field">
+        <label>Server type</label>
+        <div class="plan-pick" style="grid-template-columns:repeat(2,1fr)">
+          {% for key, rt in runtimes.items() %}
+          <div class="plan-opt">
+            <input type="radio" name="runtime" id="rt-{{ key }}" value="{{ key }}" {% if server.runtime == key %}checked{% endif %}>
+            <label for="rt-{{ key }}">
+              <span class="nm">{{ rt.label }}</span>
+              <span class="rs">{{ 'discord.js, express and more' if key == 'node' else 'discord.py, Flask and more' }}</span>
+            </label>
+          </div>
+          {% endfor %}
+        </div>
+        <span class="hint">Switching server type changes the interpreter used by your startup command.</span>
+      </div>
+
+      <div class="form-row">
+        <div class="field">
+          <label for="version">Runtime version</label>
+          <select class="select" id="version" name="version"></select>
+        </div>
+        <div class="field">
+          <label for="main_file" id="mainFileLabel">Entry file</label>
+          <input class="input mono" id="main_file" name="main_file" list="fileList" value="{{ server.main_file }}" placeholder="main.py" maxlength="255">
+          <datalist id="fileList">
+            {% for f in files %}<option value="{{ f }}"></option>{% endfor %}
+          </datalist>
+          <span class="hint" id="fileHint">File must sit in the server root, e.g. <span class="mono">main.py</span>.</span>
+        </div>
+      </div>
+
+      <div class="field">
+        <label for="extra_packages">Additional packages</label>
+        <input class="input mono" id="extra_packages" name="extra_packages" value="{{ server.extra_packages }}" placeholder="discord.py python-dotenv" maxlength="255">
+        <span class="hint">Space-separated. Installed alongside <span class="mono">requirements.txt</span> / <span class="mono">package.json</span> when you run Install dependencies.</span>
+      </div>
+
+      <div class="field">
+        <label for="startup_command">Startup command</label>
+        <div class="input-group">
+          <input class="input mono" id="startup_command" name="startup_command" value="{{ server.startup_command }}" maxlength="512">
+          <button class="btn" type="button" id="regenBtn">Auto-generate</button>
+        </div>
+        <span class="hint">Runs from the server root. Leave blank to use the generated command.</span>
+      </div>
+
+      <label class="checkbox mb-16"><input type="checkbox" name="auto_restart" value="on" {% if server.auto_restart %}checked{% endif %}> Automatically restart the process if it crashes or the panel restarts</label>
+
+      <div class="flex gap-8 wrap">
+        <button class="btn btn-primary" type="submit">Save changes</button>
+        <button class="btn" type="submit" name="restart" value="1">Save &amp; restart</button>
+      </div>
+    </form>
+  </div>
+
+  <div>
+    <div class="card mb-16">
+      <div class="card-head"><h3>Current startup</h3></div>
+      <div class="kv">
+        <div class="kv-row"><span class="k">Server type</span><span class="v">{{ runtimes[server.runtime].label }}</span></div>
+        <div class="kv-row"><span class="k">Version</span><span class="v mono">{{ server.runtime_version }}</span></div>
+        <div class="kv-row"><span class="k">Entry file</span><span class="v mono">{{ server.main_file }}</span></div>
+        <div class="kv-row"><span class="k">Extra packages</span><span class="v mono">{{ server.extra_packages or '—' }}</span></div>
+        <div class="kv-row"><span class="k">Command</span><span class="v mono">{{ server.startup_command }}</span></div>
+        <div class="kv-row"><span class="k">Auto restart</span><span class="v">{{ 'Enabled' if server.auto_restart else 'Disabled' }}</span></div>
+      </div>
+    </div>
+    <div class="card">
+      <div class="card-head"><h3>Good to know</h3></div>
+      <ul class="check-list">
+        <li>Changing the runtime or version only takes effect after a restart.</li>
+        <li>Node.js projects should have a <span class="mono">package.json</span>; Python projects a <span class="mono">requirements.txt</span>.</li>
+        <li>Secrets live in a <span class="mono">.env</span> file in the server root, editable from the <a href="/servers/{{ server.id }}/files">Files</a> tab.</li>
+        <li>Use <a href="/servers/{{ server.id }}/console">Console</a> to watch the process after restarting.</li>
+      </ul>
+    </div>
+  </div>
+</div>
+</section>
+<section class="tab-pane" data-pane="settings">
+{% if ok %}<div class="alert alert-ok"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M20 6 9 17l-5-5"/></svg><span>{{ ok }}</span></div>{% endif %}
+{% if error %}<div class="alert alert-err"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="9"/><path d="M12 8v5M12 16h.01"/></svg><span>{{ error }}</span></div>{% endif %}
+
+<div class="grid grid-2">
+  <div class="card">
+    <div class="card-head"><h3>General</h3></div>
+    <form method="post" action="/servers/{{ server.id }}/settings">
+      <div class="field">
+        <label for="server_name">Server name</label>
+        <input class="input" id="server_name" name="name" value="{{ server.name }}" required minlength="2" maxlength="64">
+      </div>
+      <button class="btn btn-primary" type="submit">Save name</button>
+    </form>
+    <div class="divider">Startup</div>
+    <div class="kv">
+      <div class="kv-row"><span class="k">Server type</span><span class="v">{{ runtimes[server.runtime].label }} {{ server.runtime_version }}</span></div>
+      <div class="kv-row"><span class="k">Entry file</span><span class="v mono">{{ server.main_file }}</span></div>
+      <div class="kv-row"><span class="k">Extra packages</span><span class="v mono">{{ server.extra_packages or '—' }}</span></div>
+      <div class="kv-row"><span class="k">Command</span><span class="v mono">{{ server.startup_command }}</span></div>
+      <div class="kv-row"><span class="k">Auto restart</span><span class="v">{{ 'Enabled' if server.auto_restart else 'Disabled' }}</span></div>
+    </div>
+    <a class="btn btn-block mt-16" href="/servers/{{ server.id }}/startup">Open Startup tab</a>
+  </div>
+
+  <div class="card">
+    <div class="card-head"><h3>Plan</h3><span class="pill pill-plan">{{ plan.name }}</span></div>
+    <div class="kv mb-16">
+      <div class="kv-row"><span class="k">Memory</span><span class="v">{{ plan.ram_mb }} MB</span></div>
+      <div class="kv-row"><span class="k">Disk</span><span class="v">{{ (plan.disk_mb/1024)|round(1) }} GB</span></div>
+      <div class="kv-row"><span class="k">CPU</span><span class="v">{{ plan.cpu }}%</span></div>
+      <div class="kv-row"><span class="k">Databases</span><span class="v">{{ plan.databases }}</span></div>
+      <div class="kv-row"><span class="k">Backups</span><span class="v">{{ plan.backups }}</span></div>
+      <div class="kv-row"><span class="k">Credits</span><span class="v honey">{{ user.credit_label }} available</span></div>
+    </div>
+    <form method="post" action="/servers/{{ server.id }}/upgrade">
+      <div class="field">
+        <label for="plan">Change plan</label>
+        <select class="select" id="plan" name="plan">
+          {% for p in plan_list %}
+          <option value="{{ p.key }}" {% if p.key == server.plan %}selected{% endif %}>{{ p.name }} — {{ p.price_label }}{% if p.price_credits > 0 %} ({{ p.price_credits }} credits){% endif %}</option>
+          {% endfor %}
+        </select>
+      </div>
+      <button class="btn btn-block" type="submit">Apply plan</button>
+      <p class="hint mt-8">{% if user.unlimited %}Owner account: plan changes are free and resources are unlimited.{% else %}Upgrades charge the price difference in credits. Downgrades require removing extra databases and backups first.{% endif %}</p>
+    </form>
+  </div>
+</div>
+
+<div class="card mt-16" style="border-color:rgba(255,92,108,0.3)">
+  <div class="card-head"><h3 class="red">Danger zone</h3></div>
+  <div class="grid grid-2">
+    <div>
+      <div class="row-strong mb-8">Reinstall server</div>
+      <p class="muted small mb-16">Deletes all files and restores the starter project. This cannot be undone.</p>
+      <form method="post" action="/servers/{{ server.id }}/reinstall" data-confirm="Reinstall this server? All files will be deleted.">
+        <button class="btn btn-sm btn-danger" type="submit">Reinstall</button>
+      </form>
+    </div>
+    <div>
+      <div class="row-strong mb-8">Delete server</div>
+      <p class="muted small mb-16">Stops the server and permanently removes it, including files, backups and databases.</p>
+      <form method="post" action="/servers/{{ server.id }}/delete" data-confirm="Delete this server permanently? This cannot be undone.">
+        <button class="btn btn-sm btn-danger" type="submit">Delete server</button>
+      </form>
+    </div>
+  </div>
+</div>
+</section>
+<section class="tab-pane" data-pane="support">
+  <div class="card" style="padding:0;overflow:hidden">
+    <iframe src="/static/support/index.html?embed=1" title="BotHive support desk" style="display:block;width:100%;height:78vh;min-height:560px;border:0;background:var(--bg)"></iframe>
+  </div>
+</section>
+{% endblock %}
+{% block server_scripts %}
+<script src="/static/js/files.js"></script>
+<script>
+  const installBtn = document.getElementById('installBtn');
+  installBtn.addEventListener('click', async () => {
+    installBtn.disabled = true;
+    try {
+      const res = await fetch('/servers/{{ server.id }}/install', { method: 'POST' });
+      const data = await res.json();
+      if (res.ok && data.ok) {
+        toast(data.message, 'ok');
+        setTimeout(() => { window.showPane('console'); }, 1200);
+      } else {
+        toast(data.message || data.detail || 'Install failed.', 'err');
+        installBtn.disabled = false;
+      }
+    } catch (e) {
+      toast('Network error.', 'err');
+      installBtn.disabled = false;
+    }
+  });
+
+  const cpuChart = document.getElementById('cpuChart');
+  const memChart = document.getElementById('memChart');
+  const cpuNow = document.getElementById('cpuNow');
+  const memNow = document.getElementById('memNow');
+
+  function drawSpark(canvas, points, max, color) {
+    const dpr = window.devicePixelRatio || 1;
+    const w = canvas.clientWidth || 600;
+    const h = canvas.clientHeight || 96;
+    canvas.width = w * dpr;
+    canvas.height = h * dpr;
+    const ctx = canvas.getContext('2d');
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    ctx.clearRect(0, 0, w, h);
+    ctx.strokeStyle = 'rgba(255,255,255,.06)';
+    ctx.lineWidth = 1;
+    for (let i = 1; i < 4; i++) {
+      const y = (h * i) / 4;
+      ctx.beginPath();
+      ctx.moveTo(0, y);
+      ctx.lineTo(w, y);
+      ctx.stroke();
+    }
+    if (!points.length) return;
+    const top = Math.max(max || 1, ...points) * 1.1;
+    const step = w / Math.max(points.length - 1, 1);
+    ctx.beginPath();
+    points.forEach((v, i) => {
+      const x = i * step;
+      const y = h - (v / top) * h;
+      i ? ctx.lineTo(x, y) : ctx.moveTo(x, y);
+    });
+    ctx.strokeStyle = color;
+    ctx.lineWidth = 2;
+    ctx.stroke();
+    ctx.lineTo(w, h);
+    ctx.lineTo(0, h);
+    ctx.closePath();
+    const grad = ctx.createLinearGradient(0, 0, 0, h);
+    grad.addColorStop(0, color + '55');
+    grad.addColorStop(1, color + '00');
+    ctx.fillStyle = grad;
+    ctx.fill();
+  }
+
+  async function loadMetrics() {
+    try {
+      const res = await fetch('/servers/{{ server.id }}/metrics');
+      if (!res.ok) return;
+      const data = await res.json();
+      const hist = data.history || [];
+      drawSpark(cpuChart, hist.map(p => p.cpu), data.cpu_limit || 100, '#ffc247');
+      drawSpark(memChart, hist.map(p => p.mem), data.mem_limit_mb || 512, '#57d38c');
+      const last = hist[hist.length - 1];
+      cpuNow.textContent = last ? last.cpu.toFixed(1) + '%' : '—';
+      memNow.textContent = last ? last.mem.toFixed(1) + ' MB' : '—';
+    } catch (e) {}
+  }
+
+  loadMetrics();
+  setInterval(loadMetrics, 3000);
+  window.addEventListener('resize', loadMetrics);
+</script>
+<script>
+  const RUNTIMES = {{ runtimes|tojson }};
+  const CURRENT_VERSION = "{{ server.runtime_version }}";
+  const versionSelect = document.getElementById('version');
+  const mainInput = document.getElementById('main_file');
+  const mainLabel = document.getElementById('mainFileLabel');
+  const fileHint = document.getElementById('fileHint');
+  const commandInput = document.getElementById('startup_command');
+  let lastRuntimeKey = '{{ server.runtime }}';
+  let lastMainFile = mainInput.value;
+
+  function selectedRuntimeKey() {
+    const checked = document.querySelector('input[name="runtime"]:checked');
+    return checked ? checked.value : lastRuntimeKey;
+  }
+
+  function selectedRuntime() {
+    return RUNTIMES[selectedRuntimeKey()];
+  }
+
+  function autoCommand(rt, file) {
+    return rt.run_prefix + ' ' + (file || rt.default_file);
+  }
+
+  function syncVersion() {
+    const rt = selectedRuntime();
+    versionSelect.innerHTML = rt.versions
+      .map(v => `<option value="${v}">${rt.label} ${v}</option>`)
+      .join('');
+    if (rt.versions.includes(CURRENT_VERSION)) versionSelect.value = CURRENT_VERSION;
+    mainLabel.textContent = rt === RUNTIMES.node ? 'JS file' : 'PY file';
+    mainInput.placeholder = rt.default_file;
+    fileHint.innerHTML = `File must sit in the server root, e.g. <span class="mono">${rt.default_file}</span>.`;
+  }
+
+  document.querySelectorAll('input[name="runtime"]').forEach(el => {
+    el.addEventListener('change', () => {
+      const previous = RUNTIMES[lastRuntimeKey];
+      const wasGenerated = !commandInput.value.trim() || commandInput.value.trim() === autoCommand(previous, lastMainFile);
+      const rt = selectedRuntime();
+      if (!mainInput.value || Object.values(RUNTIMES).some(r => r.default_file === mainInput.value)) {
+        mainInput.value = rt.default_file;
+      }
+      if (wasGenerated) commandInput.value = autoCommand(rt, mainInput.value);
+      lastRuntimeKey = selectedRuntimeKey();
+      lastMainFile = mainInput.value;
+      syncVersion();
+    });
+  });
+
+  mainInput.addEventListener('input', () => {
+    const rt = selectedRuntime();
+    if (!commandInput.value.trim() || commandInput.value.trim() === autoCommand(rt, lastMainFile)) {
+      commandInput.value = autoCommand(rt, mainInput.value);
+    }
+    lastMainFile = mainInput.value;
+  });
+
+  document.getElementById('regenBtn').addEventListener('click', () => {
+    commandInput.value = autoCommand(selectedRuntime(), mainInput.value.trim());
+  });
+
+  syncVersion();
+</script>
+
+<script>
+(function () {
+  "use strict";
+  const serverId = "{{ server.id }}";
+  const panes = Array.from(document.querySelectorAll(".tab-pane"));
+  const tabs = Array.from(document.querySelectorAll("#appTabs .tab"));
+  const dock = document.getElementById("consoleDock");
+  const params = new URLSearchParams(location.search);
+  let currentPane = params.get("tab") || "overview";
+  if (!panes.some((p) => p.dataset.pane === currentPane)) currentPane = "overview";
+
+  function showPane(name, push) {
+    if (!panes.some((p) => p.dataset.pane === name)) return;
+    currentPane = name;
+    panes.forEach((p) => p.classList.toggle("active", p.dataset.pane === name));
+    tabs.forEach((t) => t.classList.toggle("active", t.dataset.pane === name));
+    if (dock) dock.hidden = name === "console";
+    if (name === "console") {
+      const out = document.getElementById("consoleOutput");
+      if (out) out.scrollTop = out.scrollHeight;
+    }
+    if (push !== false) {
+      const url = new URL(location.href);
+      url.searchParams.set("tab", name);
+      history.replaceState(null, "", url);
+    }
+    window.dispatchEvent(new Event("server:refresh"));
+  }
+  window.showPane = showPane;
+
+  tabs.forEach((t) => t.addEventListener("click", () => showPane(t.dataset.pane)));
+  const openBtn = document.getElementById("dockOpen");
+  if (openBtn) openBtn.addEventListener("click", () => showPane("console"));
+
+  document.addEventListener("click", (e) => {
+    const a = e.target.closest("a");
+    if (!a || a.target === "_blank") return;
+    const href = a.getAttribute("href") || "";
+    if (href === "/servers/" + serverId) { e.preventDefault(); showPane("overview"); return; }
+    const m = href.match(new RegExp("^/servers/" + serverId + "/(console|files|backups|databases|startup|settings)$"));
+    if (m) { e.preventDefault(); showPane(m[1]); }
+  });
+
+  document.addEventListener("submit", async (e) => {
+    const form = e.target;
+    if ((form.getAttribute("method") || "get").toLowerCase() !== "post") return;
+    if (e.defaultPrevented) return;
+    e.preventDefault();
+    const action = form.getAttribute("action") || location.href;
+    const data = new FormData(form);
+    if (e.submitter && e.submitter.name) data.append(e.submitter.name, e.submitter.value);
+    const isDelete = /\/servers\/\d+\/delete$/.test(action);
+    if (window.consoleLog) window.consoleLog("[panel] " + (isDelete ? "delete server" : "saving") + " · " + action);
+    try {
+      const res = await fetch(action, { method: "POST", body: data });
+      if (isDelete) { location.href = res.url || "/dashboard"; return; }
+      const finalUrl = new URL(res.url, location.href);
+      const url = new URL(location.href);
+      url.searchParams.set("tab", currentPane);
+      url.searchParams.set("t", Date.now());
+      const okMsg = finalUrl.searchParams.get("ok");
+      const errMsg = finalUrl.searchParams.get("err");
+      if (okMsg) url.searchParams.set("ok", okMsg);
+      if (errMsg) url.searchParams.set("err", errMsg);
+      location.href = url.toString();
+    } catch (err) {
+      window.toast("Network error while saving.", "err");
+    }
+  });
+
+  const src = document.getElementById("consoleOutput");
+  const dst = document.getElementById("dockOutput");
+  const last = document.getElementById("dockLast");
+  function mirror() {
+    if (!src || !dst) return;
+    const nodes = Array.from(src.children).slice(-8);
+    dst.replaceChildren(...nodes.map((n) => n.cloneNode(true)));
+    dst.scrollTop = dst.scrollHeight;
+    if (last) last.textContent = nodes.length ? nodes[nodes.length - 1].textContent : "waiting for output…";
+  }
+  if (src) new MutationObserver(mirror).observe(src, { childList: true });
+  mirror();
+
+  window.addEventListener("message", (e) => {
+    if (e.origin !== location.origin) return;
+    if (!e.data || e.data.source !== "bothive-support") return;
+    if (window.consoleLog) window.consoleLog("[support] " + e.data.detail);
+  });
+
+  showPane(currentPane, false);
+})();
+</script>
+
+{% endblock %}

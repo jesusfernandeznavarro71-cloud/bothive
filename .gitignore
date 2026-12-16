@@ -1,0 +1,19 @@
+# Runtime data (databases, server files, logs, generated secret)
+data/
+server.log
+
+# Python
+__pycache__/
+*.py[cod]
+*.egg-info/
+.venv/
+venv/
+
+# Environment / secrets
+.env
+.env.*
+
+# Local tooling
+_test*.sh
+_ws_test.py
+.DS_Store

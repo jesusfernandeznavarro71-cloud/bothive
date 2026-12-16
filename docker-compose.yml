@@ -1,0 +1,16 @@
+version: "3.9"
+
+services:
+  bothive:
+    build: .
+    container_name: bothive
+    restart: unless-stopped
+    init: true
+    stop_grace_period: 30s
+    ports:
+      - "12000:12000"
+    volumes:
+      - ./data:/app/data
+    environment:
+      PORT: "12000"
+      BOTHIVE_RELOAD: "0"

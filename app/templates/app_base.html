@@ -1,0 +1,115 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>{% block title %}{{ app_name }}{% endblock %}</title>
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Cpath d='M16 2.5 28.5 9.7v12.6L16 29.5 3.5 22.3V9.7z' fill='%23ffc247'/%3E%3Ccircle cx='16' cy='16' r='4' fill='%23090b11'/%3E%3C/svg%3E">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Sora:wght@500;600;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="/static/css/style.css">
+  {% block extra_head %}{% endblock %}
+</head>
+<body class="app-body">
+<div class="app-shell">
+  <aside class="sidebar">
+    <a class="brand" href="/">
+      <span class="brand-mark">
+        <svg viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linejoin="round">
+          <path d="M16 2.5 28.5 9.7v12.6L16 29.5 3.5 22.3V9.7z"/>
+          <path d="M16 10.4 22 13.9v6.9L16 24.2l-6-3.4v-6.9z" stroke-width="1.5" opacity=".5"/>
+          <circle cx="16" cy="17.3" r="2.1" fill="currentColor" stroke="none"/>
+        </svg>
+      </span>
+      <span>{{ app_name }}</span>
+    </a>
+    <nav class="side-nav">
+      <div class="side-label">Workspace</div>
+      <a class="side-link {% if active == 'dashboard' %}active{% endif %}" href="/dashboard">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/></svg>
+        Dashboard
+      </a>
+      <a class="side-link {% if active == 'new' %}active{% endif %}" href="/servers/new">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M12 5v14M5 12h14"/></svg>
+        New server
+      </a>
+      <div class="side-label">Resources</div>
+      <a class="side-link {% if active == 'pricing' %}active{% endif %}" href="/pricing">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M20.6 13.4 11 3.8H4v7l9.6 9.6a2 2 0 0 0 2.8 0l4.2-4.2a2 2 0 0 0 0-2.8z"/><circle cx="7.5" cy="7.5" r="1.2" fill="currentColor"/></svg>
+        Plans &amp; credits
+      </a>
+      <a class="side-link {% if active == 'docs' %}active{% endif %}" href="/docs">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M4 5a2 2 0 0 1 2-2h12v18H6a2 2 0 0 1-2-2z"/><path d="M8 3v18"/></svg>
+        Documentation
+      </a>
+      <a class="side-link {% if active == 'faq' %}active{% endif %}" href="/faq">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="12" cy="12" r="9"/><path d="M9.5 9a2.5 2.5 0 1 1 3.4 2.3c-.6.3-.9.8-.9 1.5v.3"/><path d="M12 17h.01"/></svg>
+        FAQ
+      </a>
+      <div class="side-label">Account</div>
+      <a class="side-link {% if active == 'account' %}active{% endif %}" href="/account">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0 1 16 0"/></svg>
+        Profile
+      </a>
+      {% if user and user.is_admin %}
+      <a class="side-link {% if active == 'admin' %}active{% endif %}" href="/admin">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M12 3 4 6v6c0 5 3.4 8 8 9 4.6-1 8-4 8-9V6z"/></svg>
+        Admin
+      </a>
+      {% endif %}
+    </nav>
+    <div class="side-user">
+      <a class="side-user-card" href="/account">
+        <span class="avatar">
+          {% if user and user.avatar %}<img src="{{ user.avatar }}" alt="">{% elif user %}{{ user.display_name[0]|upper }}{% endif %}
+        </span>
+        <span class="who">
+          <span class="name">{{ user.display_name if user else '' }}</span>
+          <span class="credits">{{ user.credit_label if user else 0 }} credits</span>
+        </span>
+      </a>
+      <a class="side-logout" href="/logout">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M15 3h4a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2h-4"/><path d="M10 17l5-5-5-5M15 12H3"/></svg>
+        Sign out
+      </a>
+    </div>
+  </aside>
+
+  <div class="app-main">
+    <header class="topbar">
+      <div class="flex gap-12" style="min-width:0">
+        <button class="sidebar-toggle" aria-label="Toggle menu">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 7h16M4 12h16M4 17h16"/></svg>
+        </button>
+        <div class="topbar-title">{% block page_title %}{{ app_name }}{% endblock %}</div>
+      </div>
+      <div class="topbar-actions">{% block topbar_actions %}{% endblock %}</div>
+    </header>
+    <div class="app-content">
+      {% set notices = announcements if announcements is defined else active_announcements() %}
+      {% if active != 'admin' and notices %}
+      <div class="stack-16 mb-24">
+        {% for a in notices %}
+        <div class="alert alert-{{ a.css_class }}">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 11v2a1 1 0 0 0 1 1h3l5 4V6L7 10H4a1 1 0 0 0-1 1z"/><path d="M16 8a4 4 0 0 1 0 8"/><path d="M19 5a8 8 0 0 1 0 14"/></svg>
+          <div class="grow">
+            <div class="flex between gap-12 wrap">
+              <strong>{{ a.title }}</strong>
+              <span class="muted small">{{ a.created_at|timeago }}</span>
+            </div>
+            <div class="announcement-body">{{ a.body }}</div>
+          </div>
+        </div>
+        {% endfor %}
+      </div>
+      {% endif %}
+      {% block app_content %}{% endblock %}
+    </div>
+  </div>
+</div>
+<div id="toasts"></div>
+<script src="/static/js/app.js"></script>
+{% block extra_scripts %}{% endblock %}
+</body>
+</html>

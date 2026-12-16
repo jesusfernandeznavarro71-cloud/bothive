@@ -1,0 +1,154 @@
+{% extends "server_base.html" %}
+{% block server_content %}
+{% if ok %}<div class="alert alert-ok"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M20 6 9 17l-5-5"/></svg><span>{{ ok }}</span></div>{% endif %}
+{% if error %}<div class="alert alert-err"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="9"/><path d="M12 8v5M12 16h.01"/></svg><span>{{ error }}</span></div>{% endif %}
+
+<div class="grid grid-2">
+  <div class="card">
+    <div class="card-head"><h3>Startup configuration</h3><span class="sub">Runtime, entry file and command</span></div>
+    <form method="post" action="/servers/{{ server.id }}/startup">
+      <div class="field">
+        <label>Server type</label>
+        <div class="plan-pick" style="grid-template-columns:repeat(2,1fr)">
+          {% for key, rt in runtimes.items() %}
+          <div class="plan-opt">
+            <input type="radio" name="runtime" id="rt-{{ key }}" value="{{ key }}" {% if server.runtime == key %}checked{% endif %}>
+            <label for="rt-{{ key }}">
+              <span class="nm">{{ rt.label }}</span>
+              <span class="rs">{{ 'discord.js, express and more' if key == 'node' else 'discord.py, Flask and more' }}</span>
+            </label>
+          </div>
+          {% endfor %}
+        </div>
+        <span class="hint">Switching server type changes the interpreter used by your startup command.</span>
+      </div>
+
+      <div class="form-row">
+        <div class="field">
+          <label for="version">Runtime version</label>
+          <select class="select" id="version" name="version"></select>
+        </div>
+        <div class="field">
+          <label for="main_file" id="mainFileLabel">Entry file</label>
+          <input class="input mono" id="main_file" name="main_file" list="fileList" value="{{ server.main_file }}" placeholder="main.py" maxlength="255">
+          <datalist id="fileList">
+            {% for f in files %}<option value="{{ f }}"></option>{% endfor %}
+          </datalist>
+          <span class="hint" id="fileHint">File must sit in the server root, e.g. <span class="mono">main.py</span>.</span>
+        </div>
+      </div>
+
+      <div class="field">
+        <label for="extra_packages">Additional packages</label>
+        <input class="input mono" id="extra_packages" name="extra_packages" value="{{ server.extra_packages }}" placeholder="discord.py python-dotenv" maxlength="255">
+        <span class="hint">Space-separated. Installed alongside <span class="mono">requirements.txt</span> / <span class="mono">package.json</span> when you run Install dependencies.</span>
+      </div>
+
+      <div class="field">
+        <label for="startup_command">Startup command</label>
+        <div class="input-group">
+          <input class="input mono" id="startup_command" name="startup_command" value="{{ server.startup_command }}" maxlength="512">
+          <button class="btn" type="button" id="regenBtn">Auto-generate</button>
+        </div>
+        <span class="hint">Runs from the server root. Leave blank to use the generated command.</span>
+      </div>
+
+      <label class="checkbox mb-16"><input type="checkbox" name="auto_restart" value="on" {% if server.auto_restart %}checked{% endif %}> Automatically restart the process if it crashes or the panel restarts</label>
+
+      <div class="flex gap-8 wrap">
+        <button class="btn btn-primary" type="submit">Save changes</button>
+        <button class="btn" type="submit" name="restart" value="1">Save &amp; restart</button>
+      </div>
+    </form>
+  </div>
+
+  <div>
+    <div class="card mb-16">
+      <div class="card-head"><h3>Current startup</h3></div>
+      <div class="kv">
+        <div class="kv-row"><span class="k">Server type</span><span class="v">{{ runtimes[server.runtime].label }}</span></div>
+        <div class="kv-row"><span class="k">Version</span><span class="v mono">{{ server.runtime_version }}</span></div>
+        <div class="kv-row"><span class="k">Entry file</span><span class="v mono">{{ server.main_file }}</span></div>
+        <div class="kv-row"><span class="k">Extra packages</span><span class="v mono">{{ server.extra_packages or '—' }}</span></div>
+        <div class="kv-row"><span class="k">Command</span><span class="v mono">{{ server.startup_command }}</span></div>
+        <div class="kv-row"><span class="k">Auto restart</span><span class="v">{{ 'Enabled' if server.auto_restart else 'Disabled' }}</span></div>
+      </div>
+    </div>
+    <div class="card">
+      <div class="card-head"><h3>Good to know</h3></div>
+      <ul class="check-list">
+        <li>Changing the runtime or version only takes effect after a restart.</li>
+        <li>Node.js projects should have a <span class="mono">package.json</span>; Python projects a <span class="mono">requirements.txt</span>.</li>
+        <li>Secrets live in a <span class="mono">.env</span> file in the server root, editable from the <a href="/servers/{{ server.id }}/files">Files</a> tab.</li>
+        <li>Use <a href="/servers/{{ server.id }}/console">Console</a> to watch the process after restarting.</li>
+      </ul>
+    </div>
+  </div>
+</div>
+{% endblock %}
+{% block server_scripts %}
+<script>
+  const RUNTIMES = {{ runtimes|tojson }};
+  const CURRENT_VERSION = "{{ server.runtime_version }}";
+  const versionSelect = document.getElementById('version');
+  const mainInput = document.getElementById('main_file');
+  const mainLabel = document.getElementById('mainFileLabel');
+  const fileHint = document.getElementById('fileHint');
+  const commandInput = document.getElementById('startup_command');
+  let lastRuntimeKey = '{{ server.runtime }}';
+  let lastMainFile = mainInput.value;
+
+  function selectedRuntimeKey() {
+    const checked = document.querySelector('input[name="runtime"]:checked');
+    return checked ? checked.value : lastRuntimeKey;
+  }
+
+  function selectedRuntime() {
+    return RUNTIMES[selectedRuntimeKey()];
+  }
+
+  function autoCommand(rt, file) {
+    return rt.run_prefix + ' ' + (file || rt.default_file);
+  }
+
+  function syncVersion() {
+    const rt = selectedRuntime();
+    versionSelect.innerHTML = rt.versions
+      .map(v => `<option value="${v}">${rt.label} ${v}</option>`)
+      .join('');
+    if (rt.versions.includes(CURRENT_VERSION)) versionSelect.value = CURRENT_VERSION;
+    mainLabel.textContent = rt === RUNTIMES.node ? 'JS file' : 'PY file';
+    mainInput.placeholder = rt.default_file;
+    fileHint.innerHTML = `File must sit in the server root, e.g. <span class="mono">${rt.default_file}</span>.`;
+  }
+
+  document.querySelectorAll('input[name="runtime"]').forEach(el => {
+    el.addEventListener('change', () => {
+      const previous = RUNTIMES[lastRuntimeKey];
+      const wasGenerated = !commandInput.value.trim() || commandInput.value.trim() === autoCommand(previous, lastMainFile);
+      const rt = selectedRuntime();
+      if (!mainInput.value || Object.values(RUNTIMES).some(r => r.default_file === mainInput.value)) {
+        mainInput.value = rt.default_file;
+      }
+      if (wasGenerated) commandInput.value = autoCommand(rt, mainInput.value);
+      lastRuntimeKey = selectedRuntimeKey();
+      lastMainFile = mainInput.value;
+      syncVersion();
+    });
+  });
+
+  mainInput.addEventListener('input', () => {
+    const rt = selectedRuntime();
+    if (!commandInput.value.trim() || commandInput.value.trim() === autoCommand(rt, lastMainFile)) {
+      commandInput.value = autoCommand(rt, mainInput.value);
+    }
+    lastMainFile = mainInput.value;
+  });
+
+  document.getElementById('regenBtn').addEventListener('click', () => {
+    commandInput.value = autoCommand(selectedRuntime(), mainInput.value.trim());
+  });
+
+  syncVersion();
+</script>
+{% endblock %}

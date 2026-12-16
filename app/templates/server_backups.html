@@ -1,0 +1,73 @@
+{% extends "server_base.html" %}
+{% block server_content %}
+{% if ok %}<div class="alert alert-ok"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M20 6 9 17l-5-5"/></svg><span>{{ ok }}</span></div>{% endif %}
+{% if error %}<div class="alert alert-err"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="9"/><path d="M12 8v5M12 16h.01"/></svg><span>{{ error }}</span></div>{% endif %}
+
+{% if plan.backups == 0 %}
+<div class="alert alert-info">
+  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="9"/><path d="M12 11v5M12 8h.01"/></svg>
+  <span>Backups are not included on the Free plan. <a href="/servers/{{ server.id }}/settings" class="honey">Upgrade your plan</a> to create snapshots of your files.</span>
+</div>
+{% endif %}
+
+<div class="grid grid-2">
+  <div class="card">
+    <div class="card-head"><h3>Create a backup</h3><span class="sub">{{ backups|length }} / {{ plan.backups }} used</span></div>
+    {% if plan.backups > 0 %}
+    <form method="post" action="/servers/{{ server.id }}/backups/create">
+      <div class="field">
+        <label for="name">Backup name <span class="muted" style="font-weight:400">(optional)</span></label>
+        <input class="input" id="name" name="name" placeholder="Before update">
+      </div>
+      <button class="btn btn-primary" type="submit" {% if backups|length >= plan.backups %}disabled{% endif %}>
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><path d="M7 10l5 5 5-5M12 15V3"/></svg>
+        Create backup
+      </button>
+      {% if backups|length >= plan.backups %}<p class="hint mt-8">Backup limit reached. Delete one or upgrade your plan.</p>{% endif %}
+    </form>
+    {% else %}
+    <p class="muted small">Upgrade to a paid plan to unlock backups.</p>
+    {% endif %}
+  </div>
+  <div class="card">
+    <div class="card-head"><h3>How backups work</h3></div>
+    <p class="muted small" style="line-height:1.8">
+      A backup is a ZIP archive of your server's files. Restoring replaces the current files with the snapshot, so the server is stopped first.
+      Download archives any time for an off-site copy.
+    </p>
+  </div>
+</div>
+
+<div class="card mt-16">
+  <div class="card-head"><h3>Backups</h3></div>
+  {% if backups %}
+  <div class="table-wrap">
+    <table class="table">
+      <thead><tr><th>Name</th><th>Size</th><th>Created</th><th></th></tr></thead>
+      <tbody>
+        {% for b in backups %}
+        <tr>
+          <td class="row-strong">{{ b.name }}</td>
+          <td class="mono small">{{ b.size_bytes|filesize }}</td>
+          <td class="muted small">{{ b.created_at|timeago }}</td>
+          <td>
+            <div class="actions">
+              <a class="btn btn-xs" href="/servers/{{ server.id }}/backups/{{ b.id }}/download">Download</a>
+              <form method="post" action="/servers/{{ server.id }}/backups/{{ b.id }}/restore" data-confirm="Restore this backup? Current files will be replaced." style="margin:0">
+                <button class="btn btn-xs">Restore</button>
+              </form>
+              <form method="post" action="/servers/{{ server.id }}/backups/{{ b.id }}/delete" data-confirm="Delete this backup?" style="margin:0">
+                <button class="btn btn-xs btn-danger">Delete</button>
+              </form>
+            </div>
+          </td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  {% else %}
+  <div class="empty" style="padding:34px 16px"><p class="muted small">No backups yet.</p></div>
+  {% endif %}
+</div>
+{% endblock %}

@@ -1,0 +1,80 @@
+{% extends "app_base.html" %}
+{% block title %}Profile — {{ app_name }}{% endblock %}
+{% block page_title %}Profile{% endblock %}
+{% block app_content %}
+{% if ok %}<div class="alert alert-ok"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M20 6 9 17l-5-5"/></svg><span>{{ ok }}</span></div>{% endif %}
+{% if error %}<div class="alert alert-err"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="9"/><path d="M12 8v5M12 16h.01"/></svg><span>{{ error }}</span></div>{% endif %}
+
+<div class="page-head">
+  <div><h1>Your account {% if user.is_admin %}<span class="pill pill-running" style="vertical-align:middle">Admin</span>{% endif %}</h1><p>Manage your profile, credits and security.</p></div>
+</div>
+
+<div class="grid grid-2">
+  <div class="card">
+    <div class="card-head"><h3>Profile</h3></div>
+    <div class="flex gap-16 mb-16">
+      <span class="avatar" style="width:56px;height:56px;font-size:22px;border-radius:14px">
+        {% if user.avatar %}<img src="{{ user.avatar }}" alt="">{% else %}{{ user.display_name[0]|upper }}{% endif %}
+      </span>
+      <div>
+        <div class="row-strong" style="font-size:17px">{{ user.display_name }}</div>
+        <div class="muted small">{{ user.email }}</div>
+      </div>
+    </div>
+    <div class="kv">
+      <div class="kv-row"><span class="k">Username</span><span class="v">{{ user.username }}</span></div>
+      <div class="kv-row"><span class="k">Discord</span><span class="v">{{ user.discord_username if user.discord_id else 'Not linked' }}</span></div>
+      <div class="kv-row"><span class="k">Role</span><span class="v">{{ 'Administrator' if user.is_admin else 'Member' }}</span></div>
+      <div class="kv-row"><span class="k">Servers</span><span class="v">{{ server_count }}</span></div>
+      <div class="kv-row"><span class="k">Member since</span><span class="v">{{ user.created_at|dt }}</span></div>
+    </div>
+  </div>
+
+  <div class="card">
+    <div class="card-head"><h3>Credits &amp; referrals</h3></div>
+    <div class="stat mb-16">
+      <span class="label">Credit balance</span>
+      <span class="value honey" style="font-size:34px">{{ user.credit_label }}</span>
+    </div>
+    <div class="field">
+      <label>Referral link</label>
+      <div class="input-group">
+        <input class="input mono" readonly value="{{ referral_link }}">
+        <button class="btn" type="button" data-copy="{{ referral_link }}">Copy</button>
+      </div>
+      <span class="hint">Earn 5 credits for every friend who signs up with your link.</span>
+    </div>
+    <div class="flex between mb-8">
+      <span class="muted small">Friends joined</span>
+      <span class="mono">{{ referral_count }}</span>
+    </div>
+    <div class="flex between">
+      <span class="muted small">Your code</span>
+      <span class="copy-chip" data-copy="{{ user.referral_code }}">{{ user.referral_code }}</span>
+    </div>
+  </div>
+</div>
+
+<div class="card mt-16" style="max-width:560px">
+  <div class="card-head"><h3>{{ 'Change password' if user.password_hash else 'Set a password' }}</h3></div>
+  <form method="post" action="/account/password">
+    {% if user.password_hash %}
+    <div class="field">
+      <label for="current">Current password</label>
+      <input class="input" id="current" name="current" type="password" autocomplete="current-password" required>
+    </div>
+    {% endif %}
+    <div class="form-row">
+      <div class="field">
+        <label for="new">New password</label>
+        <input class="input" id="new" name="new" type="password" autocomplete="new-password" required minlength="8">
+      </div>
+      <div class="field">
+        <label for="confirm">Confirm password</label>
+        <input class="input" id="confirm" name="confirm" type="password" autocomplete="new-password" required minlength="8">
+      </div>
+    </div>
+    <button class="btn btn-primary" type="submit">{{ 'Update password' if user.password_hash else 'Set password' }}</button>
+  </form>
+</div>
+{% endblock %}

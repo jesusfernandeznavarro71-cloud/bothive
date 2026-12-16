@@ -1,0 +1,211 @@
+{% extends "app_base.html" %}
+{% block title %}Admin — {{ app_name }}{% endblock %}
+{% block page_title %}Administration{% endblock %}
+{% block app_content %}
+{% if ok %}<div class="alert alert-ok"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M20 6 9 17l-5-5"/></svg><span>{{ ok }}</span></div>{% endif %}
+{% if error %}<div class="alert alert-err"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="9"/><path d="M12 8v5M12 16h.01"/></svg><span>{{ error }}</span></div>{% endif %}
+
+<div class="page-head">
+  <div><h1>Platform overview</h1><p>Manage users, servers, node capacity and platform health.</p></div>
+  <span class="pill pill-running"><span class="dot"></span>Panel online</span>
+</div>
+
+<div class="grid grid-4 mb-24">
+  <div class="card stat-card"><div class="top"><span class="label">Users</span></div><div class="stat"><span class="value">{{ totals.users }}</span><span class="label">{{ totals.new_week }} new this week</span></div></div>
+  <div class="card stat-card"><div class="top"><span class="label">Servers</span></div><div class="stat"><span class="value">{{ totals.servers }}</span><span class="label">{{ totals.suspended }} suspended</span></div></div>
+  <div class="card stat-card"><div class="top"><span class="label">Running</span></div><div class="stat"><span class="value">{{ totals.running }}</span><span class="label">online now</span></div></div>
+  <div class="card stat-card"><div class="top"><span class="label">Credits</span></div><div class="stat"><span class="value">{{ totals.credits }}</span><span class="label">in circulation</span></div></div>
+</div>
+
+<div class="grid grid-2 mb-24">
+  <div class="card">
+    <div class="card-head"><h3>Node capacity</h3><span class="sub">{{ node.cores }} cores</span></div>
+    <div class="stack-16">
+      <div>
+        <div class="flex between mb-8"><span class="muted small">CPU</span><span class="mono small">{{ node.cpu }}%</span></div>
+        <div class="bar"><span style="width:{{ node.cpu }}%"></span></div>
+      </div>
+      <div>
+        <div class="flex between mb-8"><span class="muted small">Memory</span><span class="mono small">{{ node.mem_used }} / {{ node.mem_total }} MB</span></div>
+        <div class="bar green"><span style="width:{{ node.mem_pct }}%"></span></div>
+      </div>
+      <div>
+        <div class="flex between mb-8"><span class="muted small">Disk</span><span class="mono small">{{ node.disk_used }} / {{ node.disk_total }} MB</span></div>
+        <div class="bar blue"><span style="width:{{ node.disk_pct }}%"></span></div>
+      </div>
+    </div>
+  </div>
+  <div class="card">
+    <div class="card-head"><h3>Panel health</h3><span class="sub">PID {{ system.pid }}</span></div>
+    <div class="kv">
+      <div class="kv-row"><span class="k">Panel uptime</span><span class="v mono">{{ system.uptime|duration }}</span></div>
+      <div class="kv-row"><span class="k">Hosted processes</span><span class="v mono">{{ system.processes }}</span></div>
+      <div class="kv-row"><span class="k">Database size</span><span class="v mono">{{ system.db_mb }} MB</span></div>
+      <div class="kv-row"><span class="k">Python</span><span class="v mono">{{ system.python }}</span></div>
+      <div class="kv-row"><span class="k">Operating system</span><span class="v mono">{{ system.os }}</span></div>
+    </div>
+  </div>
+</div>
+
+<div class="card mb-24" id="announcements">
+  <div class="card-head"><h3>Announcements</h3><span class="sub">{{ announcements|length }} total</span></div>
+  <form method="post" action="/admin/announcements" class="grid grid-2 mb-16">
+    <div class="field">
+      <label for="announcement-title">Title</label>
+      <input class="input" id="announcement-title" name="title" maxlength="160" placeholder="Scheduled maintenance tonight" required>
+    </div>
+    <div class="field">
+      <label for="announcement-level">Type</label>
+      <select class="select" id="announcement-level" name="level">
+        <option value="info">Info</option>
+        <option value="success">Success</option>
+        <option value="warning">Warning</option>
+        <option value="danger">Critical</option>
+      </select>
+    </div>
+    <div class="field" style="grid-column:1/-1">
+      <label for="announcement-body">Message</label>
+      <textarea class="textarea" id="announcement-body" name="body" rows="4" maxlength="5000" placeholder="Write the announcement members will see on their dashboard…" required></textarea>
+    </div>
+    <div class="flex gap-8" style="grid-column:1/-1">
+      <button class="btn btn-primary" type="submit">Publish announcement</button>
+      <span class="muted small">Shown at the top of every member dashboard.</span>
+    </div>
+  </form>
+  {% if announcements %}
+  <div class="stack-16">
+    {% for a in announcements %}
+    <div class="card" style="background:var(--panel-2);padding:14px">
+      <div class="flex between gap-12 wrap">
+        <div class="flex gap-8 wrap">
+          <strong>{{ a.title }}</strong>
+          <span class="pill pill-{{ 'running' if a.active else 'stopped' }}"><span class="dot"></span>{{ 'Published' if a.active else 'Hidden' }}</span>
+          <span class="pill pill-plan">{{ a.level|capitalize }}</span>
+        </div>
+        <span class="muted small">{{ a.created_at|timeago }}</span>
+      </div>
+      <p class="muted small" style="white-space:pre-line;margin:8px 0 12px">{{ a.body }}</p>
+      <div class="flex gap-8">
+        <form method="post" action="/admin/announcements/{{ a.id }}/toggle" style="margin:0">
+          <button class="btn btn-xs">{{ 'Hide' if a.active else 'Publish' }}</button>
+        </form>
+        <form method="post" action="/admin/announcements/{{ a.id }}/delete" data-confirm="Delete this announcement?" style="margin:0">
+          <button class="btn btn-xs btn-danger">Delete</button>
+        </form>
+      </div>
+    </div>
+    {% endfor %}
+  </div>
+  {% else %}
+  <p class="muted small">No announcements yet. Publish one above and it will appear on every member dashboard.</p>
+  {% endif %}
+</div>
+
+<div class="card mb-24">
+  <div class="card-head"><h3>Users</h3><span class="sub">{{ user_rows|length }} total</span></div>
+  <div class="mb-16"><input class="input" placeholder="Search users by name or email…" oninput="filterRows(this, 'usersTable')"></div>
+  <div class="table-wrap">
+    <table class="table" id="usersTable">
+      <thead><tr><th>User</th><th>Credits</th><th>Servers</th><th>Referrals</th><th>Role</th><th>Actions</th></tr></thead>
+      <tbody>
+        {% for r in user_rows %}
+        <tr>
+          <td>
+            <div class="row-strong">{{ r.user.username }}</div>
+            <div class="muted small">{{ r.user.email }}</div>
+          </td>
+          <td class="mono">{{ r.user.credit_label }}</td>
+          <td>{{ r.servers }}</td>
+          <td>{{ r.referrals }}</td>
+          <td>{% if r.user.is_admin %}<span class="pill pill-plan">Admin</span>{% else %}<span class="pill pill-soft">Member</span>{% endif %}</td>
+          <td>
+            <div class="actions" style="align-items:center">
+              <form method="post" action="/admin/users/{{ r.user.id }}/credits" class="flex gap-4" style="margin:0">
+                <input class="input" name="amount" type="number" value="100" min="-1000000" max="1000000" style="width:78px;padding:5px 8px;font-size:12px">
+                <button class="btn btn-xs">Add</button>
+              </form>
+              {% if r.user.id != user.id %}
+              <form method="post" action="/admin/users/{{ r.user.id }}/toggle-admin" style="margin:0">
+                <button class="btn btn-xs">{{ 'Revoke admin' if r.user.is_admin else 'Make admin' }}</button>
+              </form>
+              {% endif %}
+            </div>
+          </td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+
+<div class="card mb-24">
+  <div class="card-head"><h3>Servers</h3><span class="sub">{{ server_rows|length }} total</span></div>
+  <div class="mb-16"><input class="input" placeholder="Search servers or owners…" oninput="filterRows(this, 'serversTable')"></div>
+  <div class="table-wrap">
+    <table class="table" id="serversTable">
+      <thead><tr><th>Server</th><th>Owner</th><th>Plan</th><th>Resources</th><th>Status</th><th>Actions</th></tr></thead>
+      <tbody>
+        {% for r in server_rows %}
+        <tr>
+          <td>
+            <div class="row-strong">{{ r.server.name }}</div>
+            <div class="muted small mono">{{ r.server.identifier }}</div>
+          </td>
+          <td class="muted small">{{ r.owner.username if r.owner else '—' }}</td>
+          <td><span class="pill pill-plan">{{ get_plan(r.server.plan).name }}</span></td>
+          <td class="mono small">
+            {% if r.status == 'running' %}CPU {{ r.cpu }}% · {{ r.mem_mb }} MB{% else %}—{% endif %}
+          </td>
+          <td><span class="pill pill-{{ r.status }}"><span class="dot"></span>{{ r.status|capitalize }}</span></td>
+          <td>
+            <div class="actions">
+              <a class="btn btn-xs" href="/servers/{{ r.server.id }}">Open</a>
+              <form method="post" action="/admin/servers/{{ r.server.id }}/power/restart" style="margin:0">
+                <button class="btn btn-xs">Restart</button>
+              </form>
+              <form method="post" action="/admin/servers/{{ r.server.id }}/power/stop" style="margin:0">
+                <button class="btn btn-xs">Stop</button>
+              </form>
+              <form method="post" action="/admin/servers/{{ r.server.id }}/suspend" style="margin:0">
+                <button class="btn btn-xs">{{ 'Unsuspend' if r.server.suspended else 'Suspend' }}</button>
+              </form>
+              <form method="post" action="/admin/servers/{{ r.server.id }}/delete" data-confirm="Delete this server permanently?" style="margin:0">
+                <button class="btn btn-xs btn-danger">Delete</button>
+              </form>
+            </div>
+          </td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+
+<div class="card">
+  <div class="card-head"><h3>Platform activity</h3><span class="sub">latest 15 events</span></div>
+  {% if activity_rows %}
+  <div class="timeline">
+    {% for r in activity_rows %}
+    <div class="tl-item">
+      <span class="tl-dot"></span>
+      <div class="tl-body">
+        <div>{{ r.activity.detail }}</div>
+        <div class="t">{{ (r.user.username if r.user else 'system') }} · {{ r.activity.action }} · {{ r.activity.created_at|timeago }}</div>
+      </div>
+    </div>
+    {% endfor %}
+  </div>
+  {% else %}
+  <p class="muted small">No platform activity yet.</p>
+  {% endif %}
+</div>
+
+<script>
+  function filterRows(input, tableId) {
+    const query = input.value.toLowerCase();
+    document.querySelectorAll('#' + tableId + ' tbody tr').forEach(function (row) {
+      row.style.display = row.textContent.toLowerCase().includes(query) ? '' : 'none';
+    });
+  }
+</script>
+{% endblock %}

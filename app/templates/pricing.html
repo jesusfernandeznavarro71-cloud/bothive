@@ -1,0 +1,55 @@
+{% extends "base.html" %}
+{% block title %}Pricing — {{ app_name }}{% endblock %}
+{% block content %}
+<section class="section">
+  <div class="section-head">
+    <span class="eyebrow">Pricing</span>
+    <h2>Simple plans for every bot</h2>
+    <p>Start on the free plan for life, then upgrade for more power. One credit equals 0.01&euro;.</p>
+  </div>
+  <div class="plans-grid">
+    {% for plan in plans %}
+    <div class="plan {% if plan.key == 'free' %}featured{% endif %}">
+      {% if plan.key == 'free' %}<span class="tag">FREE FOR LIFE</span>{% endif %}
+      <h3>{{ plan.name }}</h3>
+      <div class="price">{{ plan.price_label }}{% if plan.price_credits > 0 %}<small>/mo</small>{% endif %}</div>
+      <div class="price-sub">{{ 'No credit card required' if plan.price_credits == 0 else plan.price_credits ~ ' credits per month' }}</div>
+      <ul>
+        <li><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6"><path d="M20 6 9 17l-5-5"/></svg>{{ plan.ram_mb }} MB RAM</li>
+        <li><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6"><path d="M20 6 9 17l-5-5"/></svg>{{ (plan.disk_mb / 1024)|round(1) }} GB storage</li>
+        <li><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6"><path d="M20 6 9 17l-5-5"/></svg>{{ plan.cpu }}% CPU</li>
+        <li><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6"><path d="M20 6 9 17l-5-5"/></svg>{{ plan.databases }} database{{ 's' if plan.databases != 1 else '' }}</li>
+        <li><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6"><path d="M20 6 9 17l-5-5"/></svg>{{ plan.backups }} backup{{ 's' if plan.backups != 1 else '' }}</li>
+        <li><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6"><path d="M20 6 9 17l-5-5"/></svg>Up to {{ plan.max_servers }} server{{ 's' if plan.max_servers != 1 else '' }}</li>
+      </ul>
+      <a class="btn {% if plan.key == 'free' %}btn-primary{% endif %}" href="{{ '/servers/new' if user else '/register' }}">{{ 'Deploy free' if plan.key == 'free' else 'Choose ' ~ plan.name }}</a>
+    </div>
+    {% endfor %}
+  </div>
+
+  <div class="card mt-32">
+    <div class="card-head"><h3>Plan comparison</h3><span class="sub">All plans include the full hosting panel</span></div>
+    <div class="table-wrap">
+      <table class="table">
+        <thead>
+          <tr><th>Resource</th>{% for plan in plans %}<th>{{ plan.name }}</th>{% endfor %}</tr>
+        </thead>
+        <tbody>
+          <tr><td>RAM</td>{% for plan in plans %}<td>{{ plan.ram_mb }} MB</td>{% endfor %}</tr>
+          <tr><td>Disk</td>{% for plan in plans %}<td>{{ (plan.disk_mb / 1024)|round(1) }} GB</td>{% endfor %}</tr>
+          <tr><td>CPU</td>{% for plan in plans %}<td>{{ plan.cpu }}%</td>{% endfor %}</tr>
+          <tr><td>Databases</td>{% for plan in plans %}<td>{{ plan.databases }}</td>{% endfor %}</tr>
+          <tr><td>Backups</td>{% for plan in plans %}<td>{{ plan.backups }}</td>{% endfor %}</tr>
+          <tr><td>Renewal</td>{% for plan in plans %}<td>Every {{ plan.renewal_days }} days</td>{% endfor %}</tr>
+          <tr><td>Price</td>{% for plan in plans %}<td>{{ plan.price_label }}{% if plan.price_credits > 0 %} /mo{% endif %}</td>{% endfor %}</tr>
+        </tbody>
+      </table>
+    </div>
+  </div>
+
+  <div class="section-head mt-32" style="margin-bottom:20px">
+    <h2 style="font-size:26px">Earn credits for free</h2>
+    <p>Share your referral link and earn 5 credits for every friend who signs up. Credits apply to any paid plan.</p>
+  </div>
+</section>
+{% endblock %}

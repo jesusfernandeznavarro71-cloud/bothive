@@ -1,0 +1,61 @@
+{% extends "server_base.html" %}
+{% block server_content %}
+<div id="fileManager" data-server="{{ server.id }}" data-path="{{ initial_path }}">
+  <div class="fm">
+    <div class="fm-toolbar">
+      <div class="breadcrumb" id="fmCrumb"></div>
+      <div class="fm-tools">
+        <button class="btn btn-sm" id="fmNewFile">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z"/><path d="M14 3v5h5M12 11v6M9 14h6"/></svg>
+          New file
+        </button>
+        <button class="btn btn-sm" id="fmNewFolder">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><path d="M12 11v6M9 14h6"/></svg>
+          New folder
+        </button>
+        <button class="btn btn-sm" id="fmUploadBtn">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 21V9M7 14l5-5 5 5M5 3h14"/></svg>
+          Upload
+        </button>
+        <button class="btn btn-sm" id="fmCompress" title="Compress the current folder into a ZIP">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 7a2 2 0 0 1 2-2h12a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2z"/><path d="M10 5v14M14 8h.01M14 12h.01M14 16h.01"/></svg>
+          Compress
+        </button>
+        <button class="btn btn-sm btn-ghost" id="fmRefresh" title="Refresh">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 12a9 9 0 1 1-3-6.7L21 8"/><path d="M21 3v5h-5"/></svg>
+        </button>
+      </div>
+    </div>
+
+    <div class="card card-tight" style="padding:0">
+      <div id="fmList"></div>
+    </div>
+
+    <div class="dropzone" id="fmDrop">Drag &amp; drop files here to upload to the current folder.</div>
+    <input type="file" id="fmUpload" multiple class="hidden">
+
+    <p class="muted small">Tip: click a file to edit it in the browser. Upload a ZIP and use Extract to unpack it, or Compress a folder to download it as a ZIP. Put secrets in a <span class="mono">.env</span> file in the server root.</p>
+  </div>
+
+  <div class="modal-backdrop" id="editorModal">
+    <div class="modal">
+      <div class="modal-head">
+        <h3 id="editorTitle">File</h3>
+        <button class="btn btn-icon btn-sm btn-ghost" id="editorClose" aria-label="Close">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M18 6 6 18M6 6l12 12"/></svg>
+        </button>
+      </div>
+      <div class="modal-body">
+        <textarea class="textarea" id="editorContent" spellcheck="false"></textarea>
+      </div>
+      <div class="modal-foot">
+        <button class="btn" id="editorCancel">Cancel</button>
+        <button class="btn btn-primary" id="editorSave">Save file</button>
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}
+{% block server_scripts %}
+<script src="/static/js/files.js"></script>
+{% endblock %}

@@ -1,0 +1,104 @@
+{% extends "base.html" %}
+{% block title %}Documentation — {{ app_name }}{% endblock %}
+{% block content %}
+<section class="section">
+  <div class="section-head" style="text-align:left;max-width:820px;margin:0 0 32px">
+    <span class="eyebrow">Documentation</span>
+    <h2 style="margin-top:14px">Everything you need to host your bot</h2>
+    <p>Deploy Node.js and Python Discord bots with a clean panel, live console and file manager.</p>
+  </div>
+
+  <div style="display:grid;grid-template-columns:220px minmax(0,1fr);gap:32px" class="docs-grid">
+    <aside class="docs-toc card card-tight" style="align-self:start;position:sticky;top:88px">
+      <div class="side-label" style="padding-top:0">On this page</div>
+      <a class="side-link" href="#quickstart">Quick start</a>
+      <a class="side-link" href="#runtimes">Runtimes</a>
+      <a class="side-link" href="#secrets">Secrets and .env</a>
+      <a class="side-link" href="#files">File manager</a>
+      <a class="side-link" href="#backups">Backups</a>
+      <a class="side-link" href="#databases">Databases</a>
+      <a class="side-link" href="#limits">Plans &amp; limits</a>
+      <a class="side-link" href="#troubleshooting">Troubleshooting</a>
+    </aside>
+
+    <div>
+      <div class="card mb-16" id="quickstart">
+        <div class="card-head"><h3>Quick start</h3></div>
+        <ol class="muted" style="margin:0;padding-left:20px;line-height:2">
+          <li>Create an account and open the dashboard.</li>
+          <li>Click <strong>New server</strong>, choose Node.js or Python and a plan.</li>
+          <li>Open the <strong>Files</strong> tab, edit <span class="mono">.env</span> and set <span class="mono honey">DISCORD_TOKEN</span>.</li>
+          <li>Click <strong>Install dependencies</strong> to run npm or pip.</li>
+          <li>Press <strong>Start</strong> and watch the live console.</li>
+        </ol>
+      </div>
+
+      <div class="card mb-16" id="runtimes">
+        <div class="card-head"><h3>Runtimes</h3></div>
+        <p class="muted small mb-16">Pick a version when creating a server. The panel builds a startup command from your entry file.</p>
+        <div class="table-wrap">
+          <table class="table">
+            <thead><tr><th>Runtime</th><th>Versions</th><th>Install command</th></tr></thead>
+            <tbody>
+              {% for key, rt in runtimes.items() %}
+              <tr><td class="row-strong">{{ rt.label }}</td><td class="mono small">{{ rt.versions|join(', ') }}</td><td class="mono small">{{ rt.install_command }}</td></tr>
+              {% endfor %}
+            </tbody>
+          </table>
+        </div>
+      </div>
+
+      <div class="card mb-16" id="secrets">
+        <div class="card-head"><h3>Secrets and .env</h3></div>
+        <p class="muted small mb-8">Store tokens and secrets in a <span class="mono">.env</span> file in your server root. BotHive loads it at process start.</p>
+        <div class="codeblock">DISCORD_TOKEN=your-bot-token
+LOG_LEVEL=info</div>
+        <p class="muted small mt-16">Read them with <span class="mono honey">process.env.DISCORD_TOKEN</span> in Node.js or <span class="mono honey">os.environ["DISCORD_TOKEN"]</span> in Python. Restart the server after changes.</p>
+      </div>
+
+      <div class="card mb-16" id="files">
+        <div class="card-head"><h3>File manager</h3></div>
+        <p class="muted small">Browse, edit, upload, download, rename and delete files from the browser. Compress a folder into a ZIP, or extract an uploaded ZIP into a new folder. Text files can be edited inline; binary files can be downloaded.</p>
+      </div>
+
+      <div class="card mb-16" id="backups">
+        <div class="card-head"><h3>Backups</h3></div>
+        <p class="muted small">Create a ZIP snapshot of your files, restore it later, or download it for an off-site copy. Restoring stops the server and replaces the current files. Backup slots depend on your plan.</p>
+      </div>
+
+      <div class="card mb-16" id="databases">
+        <div class="card-head"><h3>Databases</h3></div>
+        <p class="muted small">Paid plans include SQLite databases stored at <span class="mono">data/&lt;name&gt;.db</span> inside your server. Connect with <span class="mono">sqlite3.connect("data/main.db")</span> (Python) or <span class="mono">new Database("data/main.db")</span> (Node). External databases work on any plan.</p>
+      </div>
+
+      <div class="card mb-16" id="limits">
+        <div class="card-head"><h3>Plans &amp; limits</h3></div>
+        <div class="table-wrap">
+          <table class="table">
+            <thead><tr><th>Plan</th><th>RAM</th><th>Disk</th><th>CPU</th><th>DBs</th><th>Backups</th></tr></thead>
+            <tbody>
+              {% for p in plans %}
+              <tr><td class="row-strong">{{ p.name }}</td><td>{{ p.ram_mb }} MB</td><td>{{ (p.disk_mb/1024)|round(1) }} GB</td><td>{{ p.cpu }}%</td><td>{{ p.databases }}</td><td>{{ p.backups }}</td></tr>
+              {% endfor %}
+            </tbody>
+          </table>
+        </div>
+        <p class="muted small mt-16">Processes exceeding their memory limit are stopped and can auto-restart. Free-plan servers require renewal every 4 days.</p>
+      </div>
+
+      <div class="card" id="troubleshooting">
+        <div class="card-head"><h3>Troubleshooting</h3></div>
+        <div class="kv">
+          <div class="kv-row"><span class="k">Bot exits immediately</span><span class="v">Check the console — usually a missing token or dependency.</span></div>
+          <div class="kv-row"><span class="k">Install fails</span><span class="v">Confirm package.json or requirements.txt exists, then retry.</span></div>
+          <div class="kv-row"><span class="k">Out of memory</span><span class="v">Lower memory usage or upgrade your plan.</span></div>
+          <div class="kv-row"><span class="k">Cannot start</span><span class="v">Renew an expired server or check for a suspension.</span></div>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+<style>
+@media (max-width: 900px) { .docs-grid { grid-template-columns: 1fr !important; } .docs-toc { position: static !important; } }
+</style>
+{% endblock %}

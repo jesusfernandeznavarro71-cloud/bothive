@@ -1,0 +1,126 @@
+{% extends "app_base.html" %}
+{% block title %}New server — {{ app_name }}{% endblock %}
+{% block page_title %}Create a server{% endblock %}
+{% block app_content %}
+<div class="page-head">
+  <div>
+    <h1>Create a server</h1>
+    <p>Pick a runtime and plan. Your starter project is generated automatically.</p>
+  </div>
+  <span class="pill pill-plan">{{ user.credit_label }} credits available</span>
+</div>
+
+{% if error %}
+<div class="alert alert-err">
+  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="9"/><path d="M12 8v5M12 16h.01"/></svg>
+  <span>{{ error }}</span>
+</div>
+{% endif %}
+
+<form method="post" action="/servers">
+  <div style="display:grid;grid-template-columns:minmax(0,1.7fr) minmax(0,1fr);gap:16px" class="create-grid">
+    <div class="card">
+      <div class="card-head"><h3>Server details</h3></div>
+
+      <div class="field">
+        <label for="name">Server name</label>
+        <input class="input" id="name" name="name" placeholder="My Awesome Bot" required minlength="2" maxlength="64" autofocus>
+        <span class="hint">A free subdomain is generated from this name.</span>
+      </div>
+
+      <div class="field">
+        <label>Runtime</label>
+        <div class="plan-pick" style="grid-template-columns:repeat(2,1fr)">
+          {% for key, rt in runtimes.items() %}
+          <div class="plan-opt">
+            <input type="radio" name="runtime" id="rt-{{ key }}" value="{{ key }}" {% if loop.first %}checked{% endif %}>
+            <label for="rt-{{ key }}">
+              <span class="nm">{{ rt.label }}</span>
+              <span class="rs">{{ 'discord.js, express and more' if key == 'node' else 'discord.py, Flask and more' }}</span>
+            </label>
+          </div>
+          {% endfor %}
+        </div>
+      </div>
+
+      <div class="form-row">
+        <div class="field">
+          <label for="version">Runtime version</label>
+          <select class="select" id="version" name="version"></select>
+        </div>
+        <div class="field">
+          <label for="main_file">Entry file</label>
+          <input class="input mono" id="main_file" name="main_file" placeholder="main.py">
+          <span class="hint">Used to build the startup command.</span>
+        </div>
+      </div>
+
+      <div class="field">
+        <label>Plan</label>
+        <div class="plan-pick">
+          {% for p in plan_list %}
+          <div class="plan-opt">
+            <input type="radio" name="plan" id="plan-{{ p.key }}" value="{{ p.key }}" {% if p.key == 'free' %}checked{% endif %} {% if not user.unlimited and p.price_credits > user.credits %}disabled{% endif %}>
+            <label for="plan-{{ p.key }}">
+              <span class="nm">{{ p.name }}</span>
+              <span class="pr">{{ p.price_label }}</span>
+              <span class="rs">{{ p.ram_mb }} MB · {{ (p.disk_mb/1024)|round(1) }} GB</span>
+            </label>
+          </div>
+          {% endfor %}
+        </div>
+        <span class="hint">{% if user.unlimited %}Owner account: no credit charge and no server limit.{% else %}Paid plans deduct credits now and renew monthly.{% endif %}</span>
+      </div>
+
+      <button class="btn btn-primary btn-block mt-8" type="submit">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M7 4v16l13-8z"/></svg>
+        Create server
+      </button>
+    </div>
+
+    <div>
+      <div class="card mb-16">
+        <div class="card-head"><h3>What you get</h3></div>
+        <div class="kv">
+          <div class="kv-row"><span class="k">Free subdomain</span><span class="v mono">name.{{ free_domain }}</span></div>
+          <div class="kv-row"><span class="k">File manager</span><span class="v">Included</span></div>
+          <div class="kv-row"><span class="k">Live console</span><span class="v">Included</span></div>
+          <div class="kv-row"><span class="k">Env variables</span><span class="v">Unlimited</span></div>
+          <div class="kv-row"><span class="k">Auto restart</span><span class="v">On</span></div>
+        </div>
+      </div>
+      <div class="card">
+        <div class="card-head"><h3>Next steps</h3></div>
+        <ol class="muted small" style="margin:0;padding-left:18px;line-height:1.9">
+          <li>Open Files, edit <span class="mono">.env</span> and set <span class="mono honey">DISCORD_TOKEN</span>.</li>
+          <li>Click Install to fetch dependencies.</li>
+          <li>Press Start and watch the live console.</li>
+        </ol>
+      </div>
+    </div>
+  </div>
+</form>
+
+<style>
+@media (max-width: 900px) { .create-grid { grid-template-columns: 1fr !important; } }
+</style>
+{% endblock %}
+{% block extra_scripts %}
+<script>
+  const RUNTIMES = {{ runtimes|tojson }};
+  function syncRuntime() {
+    const selected = document.querySelector('input[name="runtime"]:checked');
+    if (!selected) return;
+    const rt = RUNTIMES[selected.value];
+    const versionSel = document.getElementById('version');
+    versionSel.innerHTML = rt.versions.map(v => `<option value="${v}">${rt.label} ${v}</option>`).join('');
+    const main = document.getElementById('main_file');
+    main.placeholder = rt.default_file;
+    if (!main.value || Object.values(RUNTIMES).some(r => r.default_file === main.value)) {
+      main.value = rt.default_file;
+    }
+  }
+  document.querySelectorAll('input[name="runtime"]').forEach(el => el.addEventListener('change', syncRuntime));
+  syncRuntime();
+</script>
+{% endblock %}

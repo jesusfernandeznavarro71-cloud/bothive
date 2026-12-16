@@ -1,0 +1,95 @@
+{% extends "app_base.html" %}
+{% block title %}{{ server.name }} — {{ app_name }}{% endblock %}
+{% block page_title %}<span class="muted" style="font-weight:500">{{ app_name }}</span><span class="muted">/</span>{{ server.name }}{% endblock %}
+{% block topbar_actions %}
+  {% if not expired and not server.suspended %}
+  <button class="btn btn-sm btn-success js-power" data-server="{{ server.id }}" data-action="start">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M7 4v16l13-8z"/></svg> Start
+  </button>
+  <button class="btn btn-sm js-power" data-server="{{ server.id }}" data-action="restart">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 12a9 9 0 1 1-3-6.7L21 8"/><path d="M21 3v5h-5"/></svg> Restart
+  </button>
+  <button class="btn btn-sm btn-danger js-power" data-server="{{ server.id }}" data-action="stop">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="6" y="6" width="12" height="12" rx="1.5"/></svg> Stop
+  </button>
+  {% endif %}
+{% endblock %}
+{% block app_content %}
+<div data-monitor="{{ server.id }}">
+  <div class="server-head">
+    <div class="server-id">
+      <span class="server-avatar">{{ server.name[0]|upper }}</span>
+      <div>
+        <h1>{{ server.name }}</h1>
+        <div class="meta">
+          <span class="pill pill-{{ 'suspended' if server.suspended else ('expired' if expired else live_status) }}" data-status-pill><span class="dot"></span>{{ 'Suspended' if server.suspended else ('Expired' if expired else live_status|capitalize) }}</span>
+          <span class="pill pill-plan">{{ plan.name }}</span>
+          <span>{{ runtimes[server.runtime].label }} {{ server.runtime_version }}</span>
+          <span class="mono">{{ server.identifier }}.{{ free_domain }}</span>
+        </div>
+      </div>
+    </div>
+    <div class="flex gap-8 wrap">
+      <a class="btn btn-sm btn-ghost" href="/servers/{{ server.id }}/settings">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.9l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.9-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.9.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.9 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.9l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.9.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.9-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.9V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg>
+      </a>
+    </div>
+  </div>
+
+  {% if expired %}
+  <div class="alert alert-err">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="9"/><path d="M12 8v5M12 16h.01"/></svg>
+    <div class="grow">This server has expired and cannot start until it is renewed.
+      <form method="post" action="/servers/{{ server.id }}/renew" style="display:inline">
+        <button class="btn btn-xs btn-primary" style="margin-left:8px">Renew now</button>
+      </form>
+    </div>
+  </div>
+  {% endif %}
+  {% if server.suspended %}
+  <div class="alert alert-err">This server is suspended by an administrator. Contact support for help.</div>
+  {% endif %}
+
+  <div class="resource-strip">
+    <div class="resource">
+      <div class="r-top"><span class="r-label">CPU</span><span class="r-val" data-stat="cpu">—</span></div>
+      <div class="bar"><span data-bar="cpu" style="width:0%"></span></div>
+      <div class="r-sub">{{ plan.cpu }}% allocation</div>
+    </div>
+    <div class="resource">
+      <div class="r-top"><span class="r-label">Memory</span><span class="r-val" data-stat="mem">—</span></div>
+      <div class="bar green"><span data-bar="mem" style="width:0%"></span></div>
+      <div class="r-sub" data-stat="memSub">of {{ server.memory_limit_mb }} MB</div>
+    </div>
+    <div class="resource">
+      <div class="r-top"><span class="r-label">Disk</span><span class="r-val" data-stat="disk">—</span></div>
+      <div class="bar blue"><span data-bar="disk" style="width:0%"></span></div>
+      <div class="r-sub" data-stat="diskSub">of {{ server.disk_limit_mb }} MB</div>
+    </div>
+    <div class="resource">
+      <div class="r-top"><span class="r-label">Uptime</span><span class="r-val" data-stat="uptime">—</span></div>
+      <div class="bar"><span data-bar="uptime" style="width:100%;opacity:.25"></span></div>
+      <div class="r-sub">since last start</div>
+    </div>
+  </div>
+
+  {% block tabs %}
+  <nav class="tabs">
+    <a class="tab {% if active_tab == 'overview' %}active{% endif %}" href="/servers/{{ server.id }}">Overview</a>
+    <a class="tab {% if active_tab == 'console' %}active{% endif %}" href="/servers/{{ server.id }}/console">Console</a>
+    <a class="tab {% if active_tab == 'files' %}active{% endif %}" href="/servers/{{ server.id }}/files">Files</a>
+    <a class="tab {% if active_tab == 'backups' %}active{% endif %}" href="/servers/{{ server.id }}/backups">Backups</a>
+    <a class="tab {% if active_tab == 'databases' %}active{% endif %}" href="/servers/{{ server.id }}/databases">Databases</a>
+    <a class="tab {% if active_tab == 'startup' %}active{% endif %}" href="/servers/{{ server.id }}/startup">Startup</a>
+    <a class="tab {% if active_tab == 'settings' %}active{% endif %}" href="/servers/{{ server.id }}/settings">Settings</a>
+  </nav>
+  {% endblock %}
+  {% block console_dock %}{% endblock %}
+
+  {% block server_content %}{% endblock %}
+</div>
+{% endblock %}
+{% block extra_scripts %}
+<script src="/static/js/console.js"></script>
+{% block server_scripts %}{% endblock %}
+{% endblock %}

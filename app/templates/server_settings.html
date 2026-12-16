@@ -1,0 +1,71 @@
+{% extends "server_base.html" %}
+{% block server_content %}
+{% if ok %}<div class="alert alert-ok"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M20 6 9 17l-5-5"/></svg><span>{{ ok }}</span></div>{% endif %}
+{% if error %}<div class="alert alert-err"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="9"/><path d="M12 8v5M12 16h.01"/></svg><span>{{ error }}</span></div>{% endif %}
+
+<div class="grid grid-2">
+  <div class="card">
+    <div class="card-head"><h3>General</h3></div>
+    <form method="post" action="/servers/{{ server.id }}/settings">
+      <div class="field">
+        <label for="name">Server name</label>
+        <input class="input" id="name" name="name" value="{{ server.name }}" required minlength="2" maxlength="64">
+      </div>
+      <button class="btn btn-primary" type="submit">Save name</button>
+    </form>
+    <div class="divider">Startup</div>
+    <div class="kv">
+      <div class="kv-row"><span class="k">Server type</span><span class="v">{{ runtimes[server.runtime].label }} {{ server.runtime_version }}</span></div>
+      <div class="kv-row"><span class="k">Entry file</span><span class="v mono">{{ server.main_file }}</span></div>
+      <div class="kv-row"><span class="k">Extra packages</span><span class="v mono">{{ server.extra_packages or '—' }}</span></div>
+      <div class="kv-row"><span class="k">Command</span><span class="v mono">{{ server.startup_command }}</span></div>
+      <div class="kv-row"><span class="k">Auto restart</span><span class="v">{{ 'Enabled' if server.auto_restart else 'Disabled' }}</span></div>
+    </div>
+    <a class="btn btn-block mt-16" href="/servers/{{ server.id }}/startup">Open Startup tab</a>
+  </div>
+
+  <div class="card">
+    <div class="card-head"><h3>Plan</h3><span class="pill pill-plan">{{ plan.name }}</span></div>
+    <div class="kv mb-16">
+      <div class="kv-row"><span class="k">Memory</span><span class="v">{{ plan.ram_mb }} MB</span></div>
+      <div class="kv-row"><span class="k">Disk</span><span class="v">{{ (plan.disk_mb/1024)|round(1) }} GB</span></div>
+      <div class="kv-row"><span class="k">CPU</span><span class="v">{{ plan.cpu }}%</span></div>
+      <div class="kv-row"><span class="k">Databases</span><span class="v">{{ plan.databases }}</span></div>
+      <div class="kv-row"><span class="k">Backups</span><span class="v">{{ plan.backups }}</span></div>
+      <div class="kv-row"><span class="k">Credits</span><span class="v honey">{{ user.credit_label }} available</span></div>
+    </div>
+    <form method="post" action="/servers/{{ server.id }}/upgrade">
+      <div class="field">
+        <label for="plan">Change plan</label>
+        <select class="select" id="plan" name="plan">
+          {% for p in plan_list %}
+          <option value="{{ p.key }}" {% if p.key == server.plan %}selected{% endif %}>{{ p.name }} — {{ p.price_label }}{% if p.price_credits > 0 %} ({{ p.price_credits }} credits){% endif %}</option>
+          {% endfor %}
+        </select>
+      </div>
+      <button class="btn btn-block" type="submit">Apply plan</button>
+      <p class="hint mt-8">{% if user.unlimited %}Owner account: plan changes are free and resources are unlimited.{% else %}Upgrades charge the price difference in credits. Downgrades require removing extra databases and backups first.{% endif %}</p>
+    </form>
+  </div>
+</div>
+
+<div class="card mt-16" style="border-color:rgba(255,92,108,0.3)">
+  <div class="card-head"><h3 class="red">Danger zone</h3></div>
+  <div class="grid grid-2">
+    <div>
+      <div class="row-strong mb-8">Reinstall server</div>
+      <p class="muted small mb-16">Deletes all files and restores the starter project. This cannot be undone.</p>
+      <form method="post" action="/servers/{{ server.id }}/reinstall" data-confirm="Reinstall this server? All files will be deleted.">
+        <button class="btn btn-sm btn-danger" type="submit">Reinstall</button>
+      </form>
+    </div>
+    <div>
+      <div class="row-strong mb-8">Delete server</div>
+      <p class="muted small mb-16">Stops the server and permanently removes it, including files, backups and databases.</p>
+      <form method="post" action="/servers/{{ server.id }}/delete" data-confirm="Delete this server permanently? This cannot be undone.">
+        <button class="btn btn-sm btn-danger" type="submit">Delete server</button>
+      </form>
+    </div>
+  </div>
+</div>
+{% endblock %}

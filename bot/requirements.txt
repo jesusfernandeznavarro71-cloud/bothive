@@ -1,0 +1,6 @@
+discord.py[voice]>=2.6
+davey>=0.1.0,<0.2.0
+yt-dlp
+imageio-ffmpeg
+
+aiohttp>=3.9
